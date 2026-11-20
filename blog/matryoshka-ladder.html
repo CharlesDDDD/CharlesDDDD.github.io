@@ -1049,7 +1049,7 @@ z
       <li><strong>Gain</strong> $G_k = L^{\text{std}}_k - L^{\text{M}}_k$.</li>
       <li><strong>Compute multiplier</strong> $M_k$: the standard ladder would need $M_k$ times rung $k$'s compute to reach $L^{\text{M}}_k$, read off the standard law. The Matryoshka rung saves a share $1 - 1/M_k$ of the compute.</li>
     </ul>
-    <p>Both ladders train the same rungs on the same tokens, so they cost the same; any gain is free. For a fair comparison each ladder gets its own tuned LR and batch rules (Section 3).</p>
+    <p>Both ladders train the same rungs on the same tokens, so they cost the same; any gain is free. For a fair comparison each ladder gets its own tuned LR and batch rules (Section 4.1).</p>
 
         <h2 id="setup"><span class="num">3</span>Experimental setup</h2>
 
@@ -1070,18 +1070,1426 @@ z
 </div>
     <p class="where">Batch in sequences of 16,384 tokens. The Matryoshka ladder uses larger batches, and so fewer steps for the same tokens. 8&ndash;12L have two seeds per ladder, which gives the seed noise; larger rungs have one.</p>
 
-    <p><strong>Tuning both ladders.</strong> A grown model starts partly trained, so it may want a different LR and batch than a fresh one. We tuned each ladder the same way: a grid of LR and batch at 10 layers, then rules that carry the best values to other sizes (details in the appendix). The two ladders end up with different rules:</p>
-    <ul>
-      <li>The Matryoshka ladder wants a lower LR (0.70&times; the base at batch 72, vs 1.09&times;) and is insensitive to batch size.</li>
-      <li>The standard ladder prefers small batches, so it uses about 0.6&times; the Matryoshka batch.</li>
-    </ul>
-    <p>At 12 layers, 0.71&times; and 1.41&times; the rule's LR are both worse than the rule in both ladders, so the rules hold at a larger size.</p>
+    <p><strong>Tuning.</strong> Each ladder gets its own LR and batch rules, tuned the same way at 10 layers (Section 4.1).</p>
 
     <p><strong>Fitting rules,</strong> fixed before the runs they score: seeds are averaged; each ladder is fitted on its own rungs; with fewer than 5 rungs the main fit is a pure power law; a prediction passes if it is within $2\sqrt{\text{SE}^2 + \sigma^2}$ of the result, where SE is the fit's standard error and $\sigma = 0.0019$ the seed noise of one run.</p>
 
         <h2 id="results"><span class="num">4</span>Results</h2>
 
-    <h3 id="lower">4.1 Grown rungs are lower at every size</h3>
+    <h3 id="tuning">4.1 The two ladders want different LR and batch</h3>
+
+    <p>A grown model starts partly trained, so it may want a different LR and batch than a fresh one. Tuning both ladders at one setting would favour one of them, so we tune each ladder the same way and compare best to best. At 10 layers we trained each ladder at batch 36, 72 and 144 with 2&ndash;4 learning rates each (7 standard runs, 8 Matryoshka runs, all grown from the same 8L), and fitted a quadratic surface in log LR and log batch to the final loss.</p>
+    <figure class="fig">
+      <div class="fig-pair"><div><div class="sub">standard, 10 layers</div><svg id="ftunescratch" role="img" style="width:376px;max-width:100%" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 235.183164 174.740664" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="ftunescratch-figure_1">
+  <g id="ftunescratch-patch_1">
+   <path d="M 0 174.740664 
+L 235.183164 174.740664 
+L 235.183164 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="ftunescratch-axes_1">
+   <g id="ftunescratch-patch_2">
+    <path d="M 46.723164 142.92 
+L 230.863164 142.92 
+L 230.863164 4.32 
+L 46.723164 4.32 
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g id="ftunescratch-matplotlib.axis_1">
+    <g id="ftunescratch-xtick_1">
+     <g id="ftunescratch-line2d_1">
+      <path d="M 46.723164 142.92 
+L 46.723164 4.32 
+" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
+     </g>
+     <g id="ftunescratch-line2d_2">
+      <defs>
+       <path id="ftunescratch-m8888728b41" d="M 0 0 
+L 0 3.5 
+" style="stroke: #52514e; stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#ftunescratch-m8888728b41" x="46.723164" y="142.92" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="ftunescratch-text_1">
+      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="46.723164" y="155.998125" transform="rotate(-0 46.723164 155.998125)">×0.5</text>
+     </g>
+    </g>
+    <g id="ftunescratch-xtick_2">
+     <g id="ftunescratch-line2d_3">
+      <path d="M 85.074302 142.92 
+L 85.074302 4.32 
+" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
+     </g>
+     <g id="ftunescratch-line2d_4">
+      <g>
+       <use xlink:href="#ftunescratch-m8888728b41" x="85.074302" y="142.92" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="ftunescratch-text_2">
+      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="85.074302" y="155.998125" transform="rotate(-0 85.074302 155.998125)">×0.71</text>
+     </g>
+    </g>
+    <g id="ftunescratch-xtick_3">
+     <g id="ftunescratch-line2d_5">
+      <path d="M 122.532267 142.92 
+L 122.532267 4.32 
+" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
+     </g>
+     <g id="ftunescratch-line2d_6">
+      <g>
+       <use xlink:href="#ftunescratch-m8888728b41" x="122.532267" y="142.92" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="ftunescratch-text_3">
+      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="122.532267" y="155.998125" transform="rotate(-0 122.532267 155.998125)">×1</text>
+     </g>
+    </g>
+    <g id="ftunescratch-xtick_4">
+     <g id="ftunescratch-line2d_7">
+      <path d="M 160.110473 142.92 
+L 160.110473 4.32 
+" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
+     </g>
+     <g id="ftunescratch-line2d_8">
+      <g>
+       <use xlink:href="#ftunescratch-m8888728b41" x="160.110473" y="142.92" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="ftunescratch-text_4">
+      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="160.110473" y="155.998125" transform="rotate(-0 160.110473 155.998125)">×1.41</text>
+     </g>
+    </g>
+    <g id="ftunescratch-xtick_5">
+     <g id="ftunescratch-line2d_9">
+      <path d="M 198.341371 142.92 
+L 198.341371 4.32 
+" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
+     </g>
+     <g id="ftunescratch-line2d_10">
+      <g>
+       <use xlink:href="#ftunescratch-m8888728b41" x="198.341371" y="142.92" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="ftunescratch-text_5">
+      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="198.341371" y="155.998125" transform="rotate(-0 198.341371 155.998125)">×2</text>
+     </g>
+    </g>
+    <g id="ftunescratch-text_6">
+     <text style="font-size: 8.5px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="138.793164" y="168.378672" transform="rotate(-0 138.793164 168.378672)">learning rate (× base 1.2e-2)</text>
+    </g>
+   </g>
+   <g id="ftunescratch-matplotlib.axis_2">
+    <g id="ftunescratch-ytick_1">
+     <g id="ftunescratch-line2d_11">
+      <path d="M 46.723164 142.92 
+L 230.863164 142.92 
+" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
+     </g>
+     <g id="ftunescratch-line2d_12">
+      <defs>
+       <path id="ftunescratch-mb321c47251" d="M 0 0 
+L -3.5 0 
+" style="stroke: #52514e; stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#ftunescratch-mb321c47251" x="46.723164" y="142.92" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="ftunescratch-text_7">
+      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="145.959063" transform="rotate(-0 39.723164 145.959063)">2.545</text>
+     </g>
+    </g>
+    <g id="ftunescratch-ytick_2">
+     <g id="ftunescratch-line2d_13">
+      <path d="M 46.723164 124.19027 
+L 230.863164 124.19027 
+" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
+     </g>
+     <g id="ftunescratch-line2d_14">
+      <g>
+       <use xlink:href="#ftunescratch-mb321c47251" x="46.723164" y="124.19027" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="ftunescratch-text_8">
+      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="127.229333" transform="rotate(-0 39.723164 127.229333)">2.550</text>
+     </g>
+    </g>
+    <g id="ftunescratch-ytick_3">
+     <g id="ftunescratch-line2d_15">
+      <path d="M 46.723164 105.460541 
+L 230.863164 105.460541 
+" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
+     </g>
+     <g id="ftunescratch-line2d_16">
+      <g>
+       <use xlink:href="#ftunescratch-mb321c47251" x="46.723164" y="105.460541" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="ftunescratch-text_9">
+      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="108.499603" transform="rotate(-0 39.723164 108.499603)">2.555</text>
+     </g>
+    </g>
+    <g id="ftunescratch-ytick_4">
+     <g id="ftunescratch-line2d_17">
+      <path d="M 46.723164 86.730811 
+L 230.863164 86.730811 
+" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
+     </g>
+     <g id="ftunescratch-line2d_18">
+      <g>
+       <use xlink:href="#ftunescratch-mb321c47251" x="46.723164" y="86.730811" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="ftunescratch-text_10">
+      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="89.769873" transform="rotate(-0 39.723164 89.769873)">2.560</text>
+     </g>
+    </g>
+    <g id="ftunescratch-ytick_5">
+     <g id="ftunescratch-line2d_19">
+      <path d="M 46.723164 68.001081 
+L 230.863164 68.001081 
+" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
+     </g>
+     <g id="ftunescratch-line2d_20">
+      <g>
+       <use xlink:href="#ftunescratch-mb321c47251" x="46.723164" y="68.001081" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="ftunescratch-text_11">
+      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="71.040144" transform="rotate(-0 39.723164 71.040144)">2.565</text>
+     </g>
+    </g>
+    <g id="ftunescratch-ytick_6">
+     <g id="ftunescratch-line2d_21">
+      <path d="M 46.723164 49.271351 
+L 230.863164 49.271351 
+" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
+     </g>
+     <g id="ftunescratch-line2d_22">
+      <g>
+       <use xlink:href="#ftunescratch-mb321c47251" x="46.723164" y="49.271351" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="ftunescratch-text_12">
+      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="52.310414" transform="rotate(-0 39.723164 52.310414)">2.570</text>
+     </g>
+    </g>
+    <g id="ftunescratch-ytick_7">
+     <g id="ftunescratch-line2d_23">
+      <path d="M 46.723164 30.541622 
+L 230.863164 30.541622 
+" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
+     </g>
+     <g id="ftunescratch-line2d_24">
+      <g>
+       <use xlink:href="#ftunescratch-mb321c47251" x="46.723164" y="30.541622" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="ftunescratch-text_13">
+      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="33.580684" transform="rotate(-0 39.723164 33.580684)">2.575</text>
+     </g>
+    </g>
+    <g id="ftunescratch-ytick_8">
+     <g id="ftunescratch-line2d_25">
+      <path d="M 46.723164 11.811892 
+L 230.863164 11.811892 
+" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
+     </g>
+     <g id="ftunescratch-line2d_26">
+      <g>
+       <use xlink:href="#ftunescratch-mb321c47251" x="46.723164" y="11.811892" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="ftunescratch-text_14">
+      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="14.850954" transform="rotate(-0 39.723164 14.850954)">2.580</text>
+     </g>
+    </g>
+    <g id="ftunescratch-text_15">
+     <text style="font-size: 8.5px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="10.778672" y="73.62" transform="rotate(-90 10.778672 73.62)">final test loss</text>
+    </g>
+   </g>
+   <g id="ftunescratch-line2d_27">
+    <path d="M 60.412184 93.663137 
+L 61.139286 94.906736 
+L 61.866389 96.124038 
+L 62.593491 97.315042 
+L 63.320593 98.47975 
+L 64.047695 99.61816 
+L 64.774797 100.730273 
+L 65.5019 101.816088 
+L 66.229002 102.875607 
+L 66.956104 103.908828 
+L 67.683206 104.915752 
+L 68.410308 105.896379 
+L 69.137411 106.850709 
+L 69.864513 107.778741 
+L 70.591615 108.680476 
+L 71.318717 109.555914 
+L 72.045819 110.405055 
+L 72.772922 111.227899 
+L 73.500024 112.024445 
+L 74.227126 112.794694 
+L 74.954228 113.538646 
+L 75.681331 114.256301 
+L 76.408433 114.947658 
+L 77.135535 115.612718 
+L 77.862637 116.251481 
+L 78.589739 116.863947 
+L 79.316842 117.450115 
+L 80.043944 118.009987 
+L 80.771046 118.543561 
+L 81.498148 119.050838 
+L 82.22525 119.531817 
+L 82.952353 119.9865 
+L 83.679455 120.414885 
+L 84.406557 120.816973 
+L 85.133659 121.192764 
+L 85.860762 121.542257 
+L 86.587864 121.865454 
+L 87.314966 122.162353 
+L 88.042068 122.432955 
+L 88.76917 122.677259 
+L 89.496273 122.895267 
+L 90.223375 123.086977 
+L 90.950477 123.25239 
+L 91.677579 123.391506 
+L 92.404681 123.504324 
+L 93.131784 123.590845 
+L 93.858886 123.65107 
+L 94.585988 123.684996 
+L 95.31309 123.692626 
+L 96.040193 123.673959 
+L 96.767295 123.628994 
+L 97.494397 123.557732 
+L 98.221499 123.460172 
+L 98.948601 123.336316 
+L 99.675704 123.186162 
+L 100.402806 123.009711 
+L 101.129908 122.806963 
+L 101.85701 122.577918 
+L 102.584112 122.322575 
+L 103.311215 122.040936 
+L 104.038317 121.732999 
+L 104.765419 121.398764 
+L 105.492521 121.038233 
+L 106.219624 120.651404 
+L 106.946726 120.238278 
+L 107.673828 119.798855 
+L 108.40093 119.333135 
+L 109.128032 118.841117 
+L 109.855135 118.322803 
+L 110.582237 117.778191 
+L 111.309339 117.207281 
+L 112.036441 116.610075 
+L 112.763543 115.986571 
+L 113.490646 115.33677 
+L 114.217748 114.660672 
+L 114.94485 113.958277 
+L 115.671952 113.229584 
+L 116.399055 112.474595 
+L 117.126157 111.693308 
+L 117.853259 110.885723 
+L 118.580361 110.051842 
+L 119.307463 109.191663 
+L 120.034566 108.305187 
+L 120.761668 107.392414 
+L 121.48877 106.453344 
+L 122.215872 105.487977 
+L 122.942974 104.496312 
+L 123.670077 103.47835 
+L 124.397179 102.434091 
+L 125.124281 101.363534 
+L 125.851383 100.26668 
+L 126.578486 99.14353 
+L 127.305588 97.994081 
+L 128.03269 96.818336 
+L 128.759792 95.616294 
+L 129.486894 94.387954 
+L 130.213997 93.133317 
+L 130.941099 91.852383 
+L 131.668201 90.545151 
+L 132.395303 89.211623 
+L 133.122405 87.851797 
+L 133.849508 86.465674 
+L 134.57661 85.053253 
+L 135.303712 83.614536 
+L 136.030814 82.149521 
+L 136.757916 80.658209 
+L 137.485019 79.1406 
+L 138.212121 77.596693 
+L 138.939223 76.02649 
+L 139.666325 74.429989 
+L 140.393428 72.807191 
+L 141.12053 71.158096 
+L 141.847632 69.482703 
+L 142.574734 67.781013 
+L 143.301836 66.053026 
+L 144.028939 64.298742 
+L 144.756041 62.518161 
+L 145.483143 60.711282 
+L 146.210245 58.878106 
+L 146.937347 57.018633 
+" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ff9b50; stroke-opacity: 0.9; stroke-linecap: round"/>
+   </g>
+   <g id="ftunescratch-line2d_28">
+    <path d="M 64.002658 -1 
+L 64.601067 1.015517 
+L 65.648288 4.488142 
+L 66.695508 7.906216 
+L 67.742729 11.269741 
+L 68.78995 14.578715 
+L 69.83717 17.83314 
+L 70.884391 21.033014 
+L 71.931612 24.178338 
+L 72.978833 27.269112 
+L 74.026053 30.305336 
+L 75.073274 33.28701 
+L 76.120495 36.214134 
+L 77.167715 39.086707 
+L 78.214936 41.904731 
+L 79.262157 44.668205 
+L 80.309377 47.377128 
+L 81.356598 50.031502 
+L 82.403819 52.631325 
+L 83.45104 55.176598 
+L 84.49826 57.667322 
+L 85.545481 60.103495 
+L 86.592702 62.485118 
+L 87.639922 64.812191 
+L 88.687143 67.084714 
+L 89.734364 69.302686 
+L 90.781584 71.466109 
+L 91.828805 73.574982 
+L 92.876026 75.629304 
+L 93.923247 77.629077 
+L 94.970467 79.574299 
+L 96.017688 81.464972 
+L 97.064909 83.301094 
+L 98.112129 85.082666 
+L 99.15935 86.809688 
+L 100.206571 88.48216 
+L 101.253791 90.100082 
+L 102.301012 91.663454 
+L 103.348233 93.172276 
+L 104.395454 94.626548 
+L 105.442674 96.02627 
+L 106.489895 97.371441 
+L 107.537116 98.662063 
+L 108.584336 99.898134 
+L 109.631557 101.079655 
+L 110.678778 102.206627 
+L 111.725999 103.279048 
+L 112.773219 104.296919 
+L 113.82044 105.26024 
+L 114.867661 106.169011 
+L 115.914881 107.023232 
+L 116.962102 107.822903 
+L 118.009323 108.568023 
+L 119.056543 109.258594 
+L 120.103764 109.894615 
+L 121.150985 110.476085 
+L 122.198206 111.003006 
+L 123.245426 111.475376 
+L 124.292647 111.893196 
+L 125.339868 112.256466 
+L 126.387088 112.565187 
+L 127.434309 112.819357 
+L 128.48153 113.018977 
+L 129.52875 113.164046 
+L 130.575971 113.254566 
+L 131.623192 113.290536 
+L 132.670413 113.271956 
+L 133.717633 113.198825 
+L 134.764854 113.071145 
+L 135.812075 112.888914 
+L 136.859295 112.652133 
+L 137.906516 112.360803 
+L 138.953737 112.014922 
+L 140.000957 111.614491 
+L 141.048178 111.15951 
+L 142.095399 110.649979 
+L 143.14262 110.085898 
+L 144.18984 109.467267 
+L 145.237061 108.794085 
+L 146.284282 108.066354 
+L 147.331502 107.284073 
+L 148.378723 106.447241 
+L 149.425944 105.555859 
+L 150.473164 104.609928 
+L 151.520385 103.609446 
+L 152.567606 102.554414 
+L 153.614827 101.444832 
+L 154.662047 100.2807 
+L 155.709268 99.062018 
+L 156.756489 97.788786 
+L 157.803709 96.461004 
+L 158.85093 95.078672 
+L 159.898151 93.641789 
+L 160.945372 92.150357 
+L 161.992592 90.604374 
+L 163.039813 89.003842 
+L 164.087034 87.348759 
+L 165.134254 85.639126 
+L 166.181475 83.874943 
+L 167.228696 82.056211 
+L 168.275916 80.182928 
+L 169.323137 78.255094 
+L 170.370358 76.272711 
+L 171.417579 74.235778 
+L 172.464799 72.144295 
+L 173.51202 69.998261 
+L 174.559241 67.797678 
+L 175.606461 65.542544 
+L 176.653682 63.232861 
+L 177.700903 60.868627 
+L 178.748123 58.449843 
+L 179.795344 55.97651 
+L 180.842565 53.448626 
+L 181.889786 50.866192 
+L 182.937006 48.229208 
+L 183.984227 45.537673 
+L 185.031448 42.791589 
+" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #cf6f19; stroke-opacity: 0.9; stroke-linecap: round"/>
+   </g>
+   <g id="ftunescratch-line2d_29">
+    <path d="M 136.221287 21.925787 
+L 136.94839 23.077164 
+L 137.675492 24.202244 
+L 138.402594 25.301027 
+L 139.129696 26.373512 
+L 139.856798 27.419701 
+L 140.583901 28.439592 
+L 141.311003 29.433186 
+L 142.038105 30.400482 
+L 142.765207 31.341482 
+L 143.492309 32.256184 
+L 144.219412 33.144589 
+L 144.946514 34.006697 
+L 145.673616 34.842508 
+L 146.400718 35.652021 
+L 147.127821 36.435237 
+L 147.854923 37.192156 
+L 148.582025 37.922778 
+L 149.309127 38.627102 
+L 150.036229 39.305129 
+L 150.763332 39.956859 
+L 151.490434 40.582292 
+L 152.217536 41.181428 
+L 152.944638 41.754266 
+L 153.67174 42.300807 
+L 154.398843 42.821051 
+L 155.125945 43.314998 
+L 155.853047 43.782648 
+L 156.580149 44.224 
+L 157.307252 44.639055 
+L 158.034354 45.027813 
+L 158.761456 45.390273 
+L 159.488558 45.726437 
+L 160.21566 46.036303 
+L 160.942763 46.319872 
+L 161.669865 46.577143 
+L 162.396967 46.808118 
+L 163.124069 47.012795 
+L 163.851171 47.191175 
+L 164.578274 47.343258 
+L 165.305376 47.469044 
+L 166.032478 47.568532 
+L 166.75958 47.641723 
+L 167.486683 47.688617 
+L 168.213785 47.709214 
+L 168.940887 47.703513 
+L 169.667989 47.671516 
+L 170.395091 47.613221 
+L 171.122194 47.528628 
+L 171.849296 47.417739 
+L 172.576398 47.280552 
+L 173.3035 47.117069 
+L 174.030602 46.927288 
+L 174.757705 46.711209 
+L 175.484807 46.468834 
+L 176.211909 46.200161 
+L 176.939011 45.905191 
+L 177.666113 45.583924 
+L 178.393216 45.23636 
+L 179.120318 44.862498 
+L 179.84742 44.462339 
+L 180.574522 44.035883 
+L 181.301625 43.58313 
+L 182.028727 43.104079 
+L 182.755829 42.598732 
+L 183.482931 42.067087 
+L 184.210033 41.509144 
+L 184.937136 40.924905 
+L 185.664238 40.314368 
+L 186.39134 39.677535 
+L 187.118442 39.014404 
+L 187.845544 38.324975 
+L 188.572647 37.60925 
+L 189.299749 36.867227 
+L 190.026851 36.098907 
+L 190.753953 35.30429 
+L 191.481056 34.483376 
+L 192.208158 33.636164 
+L 192.93526 32.762655 
+L 193.662362 31.862849 
+L 194.389464 30.936746 
+L 195.116567 29.984345 
+L 195.843669 29.005648 
+L 196.570771 28.000653 
+L 197.297873 26.969361 
+L 198.024975 25.911771 
+L 198.752078 24.827885 
+L 199.47918 23.717701 
+L 200.206282 22.58122 
+L 200.933384 21.418442 
+L 201.660487 20.229366 
+L 202.387589 19.013993 
+L 203.114691 17.772323 
+L 203.841793 16.504356 
+L 204.568895 15.210092 
+L 205.295998 13.88953 
+L 206.0231 12.542672 
+L 206.750202 11.169515 
+L 207.477304 9.770062 
+L 208.204406 8.344312 
+L 208.931509 6.892264 
+L 209.658611 5.413919 
+L 210.385713 3.909277 
+L 211.112815 2.378338 
+L 211.839918 0.821101 
+L 212.56702 -0.762433 
+L 212.67432 -1 
+" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #9a4400; stroke-opacity: 0.9; stroke-linecap: round"/>
+   </g>
+   <g id="ftunescratch-patch_3">
+    <path d="M 46.723164 142.92 
+L 46.723164 4.32 
+" style="fill: none; stroke: #c3c2b7; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="ftunescratch-patch_4">
+    <path d="M 46.723164 142.92 
+L 230.863164 142.92 
+" style="fill: none; stroke: #c3c2b7; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="ftunescratch-line2d_30">
+    <defs>
+     <path id="ftunescratch-m86267ab58a" d="M 0 3.25 
+C 0.86191 3.25 1.688635 2.907559 2.298097 2.298097 
+C 2.907559 1.688635 3.25 0.86191 3.25 0 
+C 3.25 -0.86191 2.907559 -1.688635 2.298097 -2.298097 
+C 1.688635 -2.907559 0.86191 -3.25 0 -3.25 
+C -0.86191 -3.25 -1.688635 -2.907559 -2.298097 -2.298097 
+C -2.907559 -1.688635 -3.25 -0.86191 -3.25 0 
+C -3.25 0.86191 -2.907559 1.688635 -2.298097 2.298097 
+C -1.688635 2.907559 -0.86191 3.25 0 3.25 
+z
+" style="stroke: #ffffff; stroke-width: 1.2"/>
+    </defs>
+    <g clip-path="url(#ftunescratch-p89bd9c5578)">
+     <use xlink:href="#ftunescratch-m86267ab58a" x="84.817264" y="123.212578" style="fill: #ff9b50; stroke: #ffffff; stroke-width: 1.2"/>
+     <use xlink:href="#ftunescratch-m86267ab58a" x="122.532267" y="102.879584" style="fill: #ff9b50; stroke: #ffffff; stroke-width: 1.2"/>
+    </g>
+   </g>
+   <g id="ftunescratch-line2d_31">
+    <defs>
+     <path id="ftunescratch-m13f93820e9" d="M 0 3.25 
+C 0.86191 3.25 1.688635 2.907559 2.298097 2.298097 
+C 2.907559 1.688635 3.25 0.86191 3.25 0 
+C 3.25 -0.86191 2.907559 -1.688635 2.298097 -2.298097 
+C 1.688635 -2.907559 0.86191 -3.25 0 -3.25 
+C -0.86191 -3.25 -1.688635 -2.907559 -2.298097 -2.298097 
+C -2.907559 -1.688635 -3.25 -0.86191 -3.25 0 
+C -3.25 0.86191 -2.907559 1.688635 -2.298097 2.298097 
+C -1.688635 2.907559 -0.86191 3.25 0 3.25 
+z
+" style="stroke: #ffffff; stroke-width: 1.2"/>
+    </defs>
+    <g clip-path="url(#ftunescratch-p89bd9c5578)">
+     <use xlink:href="#ftunescratch-m13f93820e9" x="84.817264" y="58.415205" style="fill: #cf6f19; stroke: #ffffff; stroke-width: 1.2"/>
+     <use xlink:href="#ftunescratch-m13f93820e9" x="122.532267" y="106.842795" style="fill: #cf6f19; stroke: #ffffff; stroke-width: 1.2"/>
+     <use xlink:href="#ftunescratch-m13f93820e9" x="160.626367" y="96.927276" style="fill: #cf6f19; stroke: #ffffff; stroke-width: 1.2"/>
+    </g>
+   </g>
+   <g id="ftunescratch-line2d_32">
+    <defs>
+     <path id="ftunescratch-m563bab33c9" d="M 0 3.25 
+C 0.86191 3.25 1.688635 2.907559 2.298097 2.298097 
+C 2.907559 1.688635 3.25 0.86191 3.25 0 
+C 3.25 -0.86191 2.907559 -1.688635 2.298097 -2.298097 
+C 1.688635 -2.907559 0.86191 -3.25 0 -3.25 
+C -0.86191 -3.25 -1.688635 -2.907559 -2.298097 -2.298097 
+C -2.907559 -1.688635 -3.25 -0.86191 -3.25 0 
+C -3.25 0.86191 -2.907559 1.688635 -2.298097 2.298097 
+C -1.688635 2.907559 -0.86191 3.25 0 3.25 
+z
+" style="stroke: #ffffff; stroke-width: 1.2"/>
+    </defs>
+    <g clip-path="url(#ftunescratch-p89bd9c5578)">
+     <use xlink:href="#ftunescratch-m563bab33c9" x="160.626367" y="48.379816" style="fill: #9a4400; stroke: #ffffff; stroke-width: 1.2"/>
+     <use xlink:href="#ftunescratch-m563bab33c9" x="198.341371" y="23.263249" style="fill: #9a4400; stroke: #ffffff; stroke-width: 1.2"/>
+    </g>
+   </g>
+   <g id="ftunescratch-legend_1">
+    <g id="ftunescratch-line2d_33">
+     <g>
+      <use xlink:href="#ftunescratch-m86267ab58a" x="168.864414" y="106.996875" style="fill: #ff9b50; stroke: #ffffff; stroke-width: 1.2"/>
+     </g>
+    </g>
+    <g id="ftunescratch-text_16">
+     <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="183.264414" y="109.796875" transform="rotate(-0 183.264414 109.796875)">batch 36</text>
+    </g>
+    <g id="ftunescratch-line2d_34">
+     <g>
+      <use xlink:href="#ftunescratch-m13f93820e9" x="168.864414" y="118.9975" style="fill: #cf6f19; stroke: #ffffff; stroke-width: 1.2"/>
+     </g>
+    </g>
+    <g id="ftunescratch-text_17">
+     <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="183.264414" y="121.7975" transform="rotate(-0 183.264414 121.7975)">batch 72</text>
+    </g>
+    <g id="ftunescratch-line2d_35">
+     <g>
+      <use xlink:href="#ftunescratch-m563bab33c9" x="168.864414" y="130.998125" style="fill: #9a4400; stroke: #ffffff; stroke-width: 1.2"/>
+     </g>
+    </g>
+    <g id="ftunescratch-text_18">
+     <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="183.264414" y="133.798125" transform="rotate(-0 183.264414 133.798125)">batch 144</text>
+    </g>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="ftunescratch-p89bd9c5578">
+   <rect x="46.723164" y="4.32" width="184.14" height="138.6"/>
+  </clipPath>
+ </defs>
+</svg>
+      </div><div><div class="sub">Matryoshka (grown from 8 layers), 10 layers</div><svg id="ftunegrown" role="img" style="width:386px;max-width:100%" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 241.080039 174.740664" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="ftunegrown-figure_1">
+  <g id="ftunegrown-patch_1">
+   <path d="M 0 174.740664 
+L 241.080039 174.740664 
+L 241.080039 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="ftunegrown-axes_1">
+   <g id="ftunegrown-patch_2">
+    <path d="M 46.723164 142.92 
+L 230.863164 142.92 
+L 230.863164 4.32 
+L 46.723164 4.32 
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g id="ftunegrown-matplotlib.axis_1">
+    <g id="ftunegrown-xtick_1">
+     <g id="ftunegrown-line2d_1">
+      <path d="M 79.260563 142.92 
+L 79.260563 4.32 
+" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
+     </g>
+     <g id="ftunegrown-line2d_2">
+      <defs>
+       <path id="ftunegrown-m8888728b41" d="M 0 0 
+L 0 3.5 
+" style="stroke: #52514e; stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#ftunegrown-m8888728b41" x="79.260563" y="142.92" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="ftunegrown-text_1">
+      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="79.260563" y="155.998125" transform="rotate(-0 79.260563 155.998125)">×0.5</text>
+     </g>
+    </g>
+    <g id="ftunegrown-xtick_2">
+     <g id="ftunegrown-line2d_3">
+      <path d="M 117.607753 142.92 
+L 117.607753 4.32 
+" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
+     </g>
+     <g id="ftunegrown-line2d_4">
+      <g>
+       <use xlink:href="#ftunegrown-m8888728b41" x="117.607753" y="142.92" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="ftunegrown-text_2">
+      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="117.607753" y="155.998125" transform="rotate(-0 117.607753 155.998125)">×0.71</text>
+     </g>
+    </g>
+    <g id="ftunegrown-xtick_3">
+     <g id="ftunegrown-line2d_5">
+      <path d="M 155.061864 142.92 
+L 155.061864 4.32 
+" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
+     </g>
+     <g id="ftunegrown-line2d_6">
+      <g>
+       <use xlink:href="#ftunegrown-m8888728b41" x="155.061864" y="142.92" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="ftunegrown-text_3">
+      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="155.061864" y="155.998125" transform="rotate(-0 155.061864 155.998125)">×1</text>
+     </g>
+    </g>
+    <g id="ftunegrown-xtick_4">
+     <g id="ftunegrown-line2d_7">
+      <path d="M 192.636202 142.92 
+L 192.636202 4.32 
+" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
+     </g>
+     <g id="ftunegrown-line2d_8">
+      <g>
+       <use xlink:href="#ftunegrown-m8888728b41" x="192.636202" y="142.92" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="ftunegrown-text_4">
+      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="192.636202" y="155.998125" transform="rotate(-0 192.636202 155.998125)">×1.41</text>
+     </g>
+    </g>
+    <g id="ftunegrown-xtick_5">
+     <g id="ftunegrown-line2d_9">
+      <path d="M 230.863164 142.92 
+L 230.863164 4.32 
+" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
+     </g>
+     <g id="ftunegrown-line2d_10">
+      <g>
+       <use xlink:href="#ftunegrown-m8888728b41" x="230.863164" y="142.92" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="ftunegrown-text_5">
+      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="230.863164" y="155.998125" transform="rotate(-0 230.863164 155.998125)">×2</text>
+     </g>
+    </g>
+    <g id="ftunegrown-text_6">
+     <text style="font-size: 8.5px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="138.793164" y="168.378672" transform="rotate(-0 138.793164 168.378672)">learning rate (× base 1.2e-2)</text>
+    </g>
+   </g>
+   <g id="ftunegrown-matplotlib.axis_2">
+    <g id="ftunegrown-ytick_1">
+     <g id="ftunegrown-line2d_11">
+      <path d="M 46.723164 131.682162 
+L 230.863164 131.682162 
+" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
+     </g>
+     <g id="ftunegrown-line2d_12">
+      <defs>
+       <path id="ftunegrown-mb321c47251" d="M 0 0 
+L -3.5 0 
+" style="stroke: #52514e; stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#ftunegrown-mb321c47251" x="46.723164" y="131.682162" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="ftunegrown-text_7">
+      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="134.721225" transform="rotate(-0 39.723164 134.721225)">2.515</text>
+     </g>
+    </g>
+    <g id="ftunegrown-ytick_2">
+     <g id="ftunegrown-line2d_13">
+      <path d="M 46.723164 112.952432 
+L 230.863164 112.952432 
+" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
+     </g>
+     <g id="ftunegrown-line2d_14">
+      <g>
+       <use xlink:href="#ftunegrown-mb321c47251" x="46.723164" y="112.952432" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="ftunegrown-text_8">
+      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="115.991495" transform="rotate(-0 39.723164 115.991495)">2.520</text>
+     </g>
+    </g>
+    <g id="ftunegrown-ytick_3">
+     <g id="ftunegrown-line2d_15">
+      <path d="M 46.723164 94.222703 
+L 230.863164 94.222703 
+" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
+     </g>
+     <g id="ftunegrown-line2d_16">
+      <g>
+       <use xlink:href="#ftunegrown-mb321c47251" x="46.723164" y="94.222703" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="ftunegrown-text_9">
+      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="97.261765" transform="rotate(-0 39.723164 97.261765)">2.525</text>
+     </g>
+    </g>
+    <g id="ftunegrown-ytick_4">
+     <g id="ftunegrown-line2d_17">
+      <path d="M 46.723164 75.492973 
+L 230.863164 75.492973 
+" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
+     </g>
+     <g id="ftunegrown-line2d_18">
+      <g>
+       <use xlink:href="#ftunegrown-mb321c47251" x="46.723164" y="75.492973" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="ftunegrown-text_10">
+      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="78.532035" transform="rotate(-0 39.723164 78.532035)">2.530</text>
+     </g>
+    </g>
+    <g id="ftunegrown-ytick_5">
+     <g id="ftunegrown-line2d_19">
+      <path d="M 46.723164 56.763243 
+L 230.863164 56.763243 
+" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
+     </g>
+     <g id="ftunegrown-line2d_20">
+      <g>
+       <use xlink:href="#ftunegrown-mb321c47251" x="46.723164" y="56.763243" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="ftunegrown-text_11">
+      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="59.802306" transform="rotate(-0 39.723164 59.802306)">2.535</text>
+     </g>
+    </g>
+    <g id="ftunegrown-ytick_6">
+     <g id="ftunegrown-line2d_21">
+      <path d="M 46.723164 38.033514 
+L 230.863164 38.033514 
+" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
+     </g>
+     <g id="ftunegrown-line2d_22">
+      <g>
+       <use xlink:href="#ftunegrown-mb321c47251" x="46.723164" y="38.033514" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="ftunegrown-text_12">
+      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="41.072576" transform="rotate(-0 39.723164 41.072576)">2.540</text>
+     </g>
+    </g>
+    <g id="ftunegrown-ytick_7">
+     <g id="ftunegrown-line2d_23">
+      <path d="M 46.723164 19.303784 
+L 230.863164 19.303784 
+" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
+     </g>
+     <g id="ftunegrown-line2d_24">
+      <g>
+       <use xlink:href="#ftunegrown-mb321c47251" x="46.723164" y="19.303784" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="ftunegrown-text_13">
+      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="22.342846" transform="rotate(-0 39.723164 22.342846)">2.545</text>
+     </g>
+    </g>
+    <g id="ftunegrown-text_14">
+     <text style="font-size: 8.5px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="10.778672" y="73.62" transform="rotate(-90 10.778672 73.62)">final test loss</text>
+    </g>
+   </g>
+   <g id="ftunegrown-line2d_25">
+    <path d="M 54.857995 110.864327 
+L 55.588208 111.367229 
+L 56.31842 111.858301 
+L 57.048633 112.337544 
+L 57.778846 112.804957 
+L 58.509059 113.260541 
+L 59.239271 113.704296 
+L 59.969484 114.136221 
+L 60.699697 114.556317 
+L 61.42991 114.964583 
+L 62.160122 115.36102 
+L 62.890335 115.745627 
+L 63.620548 116.118405 
+L 64.35076 116.479353 
+L 65.080973 116.828472 
+L 65.811186 117.165762 
+L 66.541399 117.491222 
+L 67.271611 117.804852 
+L 68.001824 118.106653 
+L 68.732037 118.396625 
+L 69.46225 118.674767 
+L 70.192462 118.94108 
+L 70.922675 119.195563 
+L 71.652888 119.438217 
+L 72.383101 119.669041 
+L 73.113313 119.888036 
+L 73.843526 120.095202 
+L 74.573739 120.290538 
+L 75.303952 120.474044 
+L 76.034164 120.645721 
+L 76.764377 120.805569 
+L 77.49459 120.953587 
+L 78.224802 121.089776 
+L 78.955015 121.214135 
+L 79.685228 121.326665 
+L 80.415441 121.427366 
+L 81.145653 121.516237 
+L 81.875866 121.593278 
+L 82.606079 121.65849 
+L 83.336292 121.711873 
+L 84.066504 121.753426 
+L 84.796717 121.783149 
+L 85.52693 121.801044 
+L 86.257143 121.807108 
+L 86.987355 121.801344 
+L 87.717568 121.78375 
+L 88.447781 121.754326 
+L 89.177994 121.713073 
+L 89.908206 121.65999 
+L 90.638419 121.595078 
+L 91.368632 121.518337 
+L 92.098845 121.429766 
+L 92.829057 121.329366 
+L 93.55927 121.217136 
+L 94.289483 121.093077 
+L 95.019695 120.957188 
+L 95.749908 120.80947 
+L 96.480121 120.649922 
+L 97.210334 120.478545 
+L 97.940546 120.295339 
+L 98.670759 120.100303 
+L 99.400972 119.893438 
+L 100.131185 119.674743 
+L 100.861397 119.444218 
+L 101.59161 119.201865 
+L 102.321823 118.947681 
+L 103.052036 118.681669 
+L 103.782248 118.403827 
+L 104.512461 118.114155 
+L 105.242674 117.812654 
+L 105.972887 117.499324 
+L 106.703099 117.174164 
+L 107.433312 116.837174 
+L 108.163525 116.488355 
+L 108.893737 116.127707 
+L 109.62395 115.755229 
+L 110.354163 115.370922 
+L 111.084376 114.974785 
+L 111.814588 114.566819 
+L 112.544801 114.147024 
+L 113.275014 113.715399 
+L 114.005227 113.271944 
+L 114.735439 112.81666 
+L 115.465652 112.349547 
+L 116.195865 111.870604 
+L 116.926078 111.379832 
+L 117.65629 110.87723 
+L 118.386503 110.362799 
+L 119.116716 109.836538 
+L 119.846929 109.298448 
+L 120.577141 108.748529 
+L 121.307354 108.18678 
+L 122.037567 107.613201 
+L 122.767779 107.027793 
+L 123.497992 106.430556 
+L 124.228205 105.821489 
+L 124.958418 105.200593 
+L 125.68863 104.567867 
+L 126.418843 103.923312 
+L 127.149056 103.266927 
+L 127.879269 102.598713 
+L 128.609481 101.918669 
+L 129.339694 101.226796 
+L 130.069907 100.523094 
+L 130.80012 99.807562 
+L 131.530332 99.080201 
+L 132.260545 98.34101 
+L 132.990758 97.58999 
+L 133.720971 96.82714 
+L 134.451183 96.052461 
+L 135.181396 95.265952 
+L 135.911609 94.467614 
+L 136.641822 93.657446 
+L 137.372034 92.835449 
+L 138.102247 92.001623 
+L 138.83246 91.155967 
+L 139.562672 90.298482 
+L 140.292885 89.429167 
+L 141.023098 88.548023 
+L 141.753311 87.655049 
+" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #ff9b50; stroke-opacity: 0.9; stroke-linecap: round"/>
+   </g>
+   <g id="ftunegrown-line2d_26">
+    <path d="M 54.857995 86.775573 
+L 56.225193 88.597924 
+L 57.592392 90.378806 
+L 58.95959 92.118218 
+L 60.326789 93.81616 
+L 61.693987 95.472634 
+L 63.061186 97.087637 
+L 64.428384 98.661171 
+L 65.795583 100.193236 
+L 67.162781 101.683831 
+L 68.529979 103.132956 
+L 69.897178 104.540612 
+L 71.264376 105.906798 
+L 72.631575 107.231515 
+L 73.998773 108.514763 
+L 75.365972 109.756541 
+L 76.73317 110.956849 
+L 78.100369 112.115688 
+L 79.467567 113.233057 
+L 80.834766 114.308957 
+L 82.201964 115.343387 
+L 83.569162 116.336348 
+L 84.936361 117.287839 
+L 86.303559 118.197861 
+L 87.670758 119.066413 
+L 89.037956 119.893496 
+L 90.405155 120.679109 
+L 91.772353 121.423253 
+L 93.139552 122.125927 
+L 94.50675 122.787131 
+L 95.873949 123.406866 
+L 97.241147 123.985132 
+L 98.608345 124.521928 
+L 99.975544 125.017254 
+L 101.342742 125.471111 
+L 102.709941 125.883499 
+L 104.077139 126.254417 
+L 105.444338 126.583865 
+L 106.811536 126.871844 
+L 108.178735 127.118354 
+L 109.545933 127.323394 
+L 110.913132 127.486964 
+L 112.28033 127.609065 
+L 113.647528 127.689696 
+L 115.014727 127.728858 
+L 116.381925 127.72655 
+L 117.749124 127.682773 
+L 119.116322 127.597526 
+L 120.483521 127.47081 
+L 121.850719 127.302624 
+L 123.217918 127.092969 
+L 124.585116 126.841844 
+L 125.952315 126.54925 
+L 127.319513 126.215186 
+L 128.686712 125.839653 
+L 130.05391 125.42265 
+L 131.421108 124.964177 
+L 132.788307 124.464235 
+L 134.155505 123.922824 
+L 135.522704 123.339943 
+L 136.889902 122.715592 
+L 138.257101 122.049772 
+L 139.624299 121.342483 
+L 140.991498 120.593724 
+L 142.358696 119.803495 
+L 143.725895 118.971797 
+L 145.093093 118.09863 
+L 146.460291 117.183992 
+L 147.82749 116.227886 
+L 149.194688 115.23031 
+L 150.561887 114.191264 
+L 151.929085 113.110749 
+L 153.296284 111.988764 
+L 154.663482 110.82531 
+L 156.030681 109.620386 
+L 157.397879 108.373993 
+L 158.765078 107.08613 
+L 160.132276 105.756798 
+L 161.499474 104.385996 
+L 162.866673 102.973725 
+L 164.233871 101.519984 
+L 165.60107 100.024773 
+L 166.968268 98.488093 
+L 168.335467 96.909944 
+L 169.702665 95.290325 
+L 171.069864 93.629237 
+L 172.437062 91.926679 
+L 173.804261 90.182651 
+L 175.171459 88.397154 
+L 176.538657 86.570188 
+L 177.905856 84.701751 
+L 179.273054 82.791846 
+L 180.640253 80.840471 
+L 182.007451 78.847626 
+L 183.37465 76.813312 
+L 184.741848 74.737528 
+L 186.109047 72.620275 
+L 187.476245 70.461553 
+L 188.843444 68.26136 
+L 190.210642 66.019699 
+L 191.57784 63.736567 
+L 192.945039 61.411967 
+L 194.312237 59.045896 
+L 195.679436 56.638356 
+L 197.046634 54.189347 
+L 198.413833 51.698868 
+L 199.781031 49.16692 
+L 201.14823 46.593502 
+L 202.515428 43.978615 
+L 203.882627 41.322258 
+L 205.249825 38.624431 
+L 206.617023 35.885135 
+L 207.984222 33.10437 
+L 209.35142 30.282135 
+L 210.718619 27.41843 
+L 212.085817 24.513256 
+L 213.453016 21.566613 
+L 214.820214 18.5785 
+L 216.187413 15.548917 
+L 217.554611 12.477865 
+" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #cf6f19; stroke-opacity: 0.9; stroke-linecap: round"/>
+   </g>
+   <g id="ftunegrown-line2d_27">
+    <path d="M 92.948174 84.442964 
+L 93.675202 85.276309 
+L 94.402229 86.097928 
+L 95.129256 86.90782 
+L 95.856284 87.705985 
+L 96.583311 88.492424 
+L 97.310338 89.267137 
+L 98.037366 90.030123 
+L 98.764393 90.781383 
+L 99.491421 91.520916 
+L 100.218448 92.248722 
+L 100.945475 92.964803 
+L 101.672503 93.669156 
+L 102.39953 94.361784 
+L 103.126557 95.042684 
+L 103.853585 95.711859 
+L 104.580612 96.369307 
+L 105.30764 97.015028 
+L 106.034667 97.649023 
+L 106.761694 98.271291 
+L 107.488722 98.881833 
+L 108.215749 99.480649 
+L 108.942776 100.067738 
+L 109.669804 100.643101 
+L 110.396831 101.206737 
+L 111.123859 101.758646 
+L 111.850886 102.298829 
+L 112.577913 102.827286 
+L 113.304941 103.344016 
+L 114.031968 103.84902 
+L 114.758995 104.342297 
+L 115.486023 104.823848 
+L 116.21305 105.293672 
+L 116.940078 105.75177 
+L 117.667105 106.198141 
+L 118.394132 106.632786 
+L 119.12116 107.055705 
+L 119.848187 107.466897 
+L 120.575214 107.866362 
+L 121.302242 108.254101 
+L 122.029269 108.630114 
+L 122.756297 108.9944 
+L 123.483324 109.346959 
+L 124.210351 109.687792 
+L 124.937379 110.016899 
+L 125.664406 110.334279 
+L 126.391433 110.639933 
+L 127.118461 110.93386 
+L 127.845488 111.216061 
+L 128.572516 111.486535 
+L 129.299543 111.745283 
+L 130.02657 111.992304 
+L 130.753598 112.227599 
+L 131.480625 112.451167 
+L 132.207652 112.663009 
+L 132.93468 112.863125 
+L 133.661707 113.051513 
+L 134.388735 113.228176 
+L 135.115762 113.393112 
+L 135.842789 113.546321 
+L 136.569817 113.687805 
+L 137.296844 113.817561 
+L 138.023871 113.935591 
+L 138.750899 114.041895 
+L 139.477926 114.136472 
+L 140.204954 114.219323 
+L 140.931981 114.290447 
+L 141.659008 114.349845 
+L 142.386036 114.397516 
+L 143.113063 114.433461 
+L 143.84009 114.457679 
+L 144.567118 114.470171 
+L 145.294145 114.470936 
+L 146.021173 114.459975 
+L 146.7482 114.437288 
+L 147.475227 114.402874 
+L 148.202255 114.356733 
+L 148.929282 114.298866 
+L 149.656309 114.229273 
+L 150.383337 114.147953 
+L 151.110364 114.054906 
+L 151.837392 113.950133 
+L 152.564419 113.833634 
+L 153.291446 113.705408 
+L 154.018474 113.565456 
+L 154.745501 113.413777 
+L 155.472528 113.250372 
+L 156.199556 113.07524 
+L 156.926583 112.888382 
+L 157.653611 112.689797 
+L 158.380638 112.479486 
+L 159.107665 112.257449 
+L 159.834693 112.023685 
+L 160.56172 111.778194 
+L 161.288747 111.520977 
+L 162.015775 111.252033 
+L 162.742802 110.971363 
+L 163.46983 110.678967 
+L 164.196857 110.374844 
+L 164.923884 110.058995 
+L 165.650912 109.731419 
+L 166.377939 109.392116 
+L 167.104966 109.041088 
+L 167.831994 108.678332 
+L 168.559021 108.303851 
+L 169.286049 107.917642 
+L 170.013076 107.519708 
+L 170.740103 107.110047 
+L 171.467131 106.688659 
+L 172.194158 106.255545 
+L 172.921185 105.810704 
+L 173.648213 105.354137 
+L 174.37524 104.885844 
+L 175.102268 104.405824 
+L 175.829295 103.914077 
+L 176.556322 103.410604 
+L 177.28335 102.895405 
+L 178.010377 102.368479 
+L 178.737404 101.829826 
+L 179.464432 101.279448 
+" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #9a4400; stroke-opacity: 0.9; stroke-linecap: round"/>
+   </g>
+   <g id="ftunegrown-patch_3">
+    <path d="M 46.723164 142.92 
+L 46.723164 4.32 
+" style="fill: none; stroke: #c3c2b7; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="ftunegrown-patch_4">
+    <path d="M 46.723164 142.92 
+L 230.863164 142.92 
+" style="fill: none; stroke: #c3c2b7; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="ftunegrown-line2d_28">
+    <defs>
+     <path id="ftunegrown-m86267ab58a" d="M 0 3.25 
+C 0.86191 3.25 1.688635 2.907559 2.298097 2.298097 
+C 2.907559 1.688635 3.25 0.86191 3.25 0 
+C 3.25 -0.86191 2.907559 -1.688635 2.298097 -2.298097 
+C 1.688635 -2.907559 0.86191 -3.25 0 -3.25 
+C -0.86191 -3.25 -1.688635 -2.907559 -2.298097 -2.298097 
+C -2.907559 -1.688635 -3.25 -0.86191 -3.25 0 
+C -3.25 0.86191 -2.907559 1.688635 -2.298097 2.298097 
+C -1.688635 2.907559 -0.86191 3.25 0 3.25 
+z
+" style="stroke: #ffffff; stroke-width: 1.2"/>
+    </defs>
+    <g clip-path="url(#ftunegrown-p89bd9c5578)">
+     <use xlink:href="#ftunegrown-m86267ab58a" x="79.260563" y="121.643027" style="fill: #ff9b50; stroke: #ffffff; stroke-width: 1.2"/>
+     <use xlink:href="#ftunegrown-m86267ab58a" x="117.350742" y="110.708611" style="fill: #ff9b50; stroke: #ffffff; stroke-width: 1.2"/>
+    </g>
+   </g>
+   <g id="ftunegrown-line2d_29">
+    <defs>
+     <path id="ftunegrown-m13f93820e9" d="M 0 3.25 
+C 0.86191 3.25 1.688635 2.907559 2.298097 2.298097 
+C 2.907559 1.688635 3.25 0.86191 3.25 0 
+C 3.25 -0.86191 2.907559 -1.688635 2.298097 -2.298097 
+C 1.688635 -2.907559 0.86191 -3.25 0 -3.25 
+C -0.86191 -3.25 -1.688635 -2.907559 -2.298097 -2.298097 
+C -2.907559 -1.688635 -3.25 -0.86191 -3.25 0 
+C -3.25 0.86191 -2.907559 1.688635 -2.298097 2.298097 
+C -1.688635 2.907559 -0.86191 3.25 0 3.25 
+z
+" style="stroke: #ffffff; stroke-width: 1.2"/>
+    </defs>
+    <g clip-path="url(#ftunegrown-p89bd9c5578)">
+     <use xlink:href="#ftunegrown-m13f93820e9" x="79.260563" y="113.177189" style="fill: #cf6f19; stroke: #ffffff; stroke-width: 1.2"/>
+     <use xlink:href="#ftunegrown-m13f93820e9" x="117.350742" y="126.213081" style="fill: #cf6f19; stroke: #ffffff; stroke-width: 1.2"/>
+     <use xlink:href="#ftunegrown-m13f93820e9" x="155.061864" y="112.345589" style="fill: #cf6f19; stroke: #ffffff; stroke-width: 1.2"/>
+     <use xlink:href="#ftunegrown-m13f93820e9" x="193.152043" y="60.565378" style="fill: #cf6f19; stroke: #ffffff; stroke-width: 1.2"/>
+    </g>
+   </g>
+   <g id="ftunegrown-line2d_30">
+    <defs>
+     <path id="ftunegrown-m563bab33c9" d="M 0 3.25 
+C 0.86191 3.25 1.688635 2.907559 2.298097 2.298097 
+C 2.907559 1.688635 3.25 0.86191 3.25 0 
+C 3.25 -0.86191 2.907559 -1.688635 2.298097 -2.298097 
+C 1.688635 -2.907559 0.86191 -3.25 0 -3.25 
+C -0.86191 -3.25 -1.688635 -2.907559 -2.298097 -2.298097 
+C -2.907559 -1.688635 -3.25 -0.86191 -3.25 0 
+C -3.25 0.86191 -2.907559 1.688635 -2.298097 2.298097 
+C -1.688635 2.907559 -0.86191 3.25 0 3.25 
+z
+" style="stroke: #ffffff; stroke-width: 1.2"/>
+    </defs>
+    <g clip-path="url(#ftunegrown-p89bd9c5578)">
+     <use xlink:href="#ftunegrown-m563bab33c9" x="117.350742" y="106.389535" style="fill: #9a4400; stroke: #ffffff; stroke-width: 1.2"/>
+     <use xlink:href="#ftunegrown-m563bab33c9" x="155.061864" y="112.959924" style="fill: #9a4400; stroke: #ffffff; stroke-width: 1.2"/>
+    </g>
+   </g>
+   <g id="ftunegrown-legend_1">
+    <g id="ftunegrown-line2d_31">
+     <g>
+      <use xlink:href="#ftunegrown-m86267ab58a" x="61.923164" y="14.79875" style="fill: #ff9b50; stroke: #ffffff; stroke-width: 1.2"/>
+     </g>
+    </g>
+    <g id="ftunegrown-text_15">
+     <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="76.323164" y="17.59875" transform="rotate(-0 76.323164 17.59875)">batch 36</text>
+    </g>
+    <g id="ftunegrown-line2d_32">
+     <g>
+      <use xlink:href="#ftunegrown-m13f93820e9" x="61.923164" y="26.799375" style="fill: #cf6f19; stroke: #ffffff; stroke-width: 1.2"/>
+     </g>
+    </g>
+    <g id="ftunegrown-text_16">
+     <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="76.323164" y="29.599375" transform="rotate(-0 76.323164 29.599375)">batch 72</text>
+    </g>
+    <g id="ftunegrown-line2d_33">
+     <g>
+      <use xlink:href="#ftunegrown-m563bab33c9" x="61.923164" y="38.8" style="fill: #9a4400; stroke: #ffffff; stroke-width: 1.2"/>
+     </g>
+    </g>
+    <g id="ftunegrown-text_17">
+     <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="76.323164" y="41.6" transform="rotate(-0 76.323164 41.6)">batch 144</text>
+    </g>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="ftunegrown-p89bd9c5578">
+   <rect x="46.723164" y="4.32" width="184.14" height="138.6"/>
+  </clipPath>
+ </defs>
+</svg>
+      </div></div>
+      <figcaption><strong>Figure 2.</strong> Final test loss against the LR multiplier, one colour per batch (light to dark: 36, 72, 144). Dots: runs; lines: the fitted surface. Both panels span 0.037 nats.</figcaption>
+    </figure>
+    <div class="table-wrap">
+<table>
+<tr><th>10 layers, TPP 100</th><th class="num">standard</th><th class="num">Matryoshka</th></tr>
+<tr><td>best LR at batch 72, $m$</td><td class="num">&times;1.088</td><td class="num">&times;0.697</td></tr>
+<tr><td>best LR grows as $B^q$, $q$</td><td class="num">0.483</td><td class="num">0.387</td></tr>
+<tr><td>best batch (sequences)</td><td class="num">45</td><td class="num">63</td></tr>
+<tr><td>best loss (fit)</td><td class="num">2.5494</td><td class="num">2.5160</td></tr>
+<tr><td>loss at batch 36 / 72 / 144 (fit, best LR)</td><td class="num">2.5501 / 2.5529 / 2.5704</td><td class="num">2.5176 / 2.5161 / 2.5196</td></tr>
+<tr><td>runs; fit rms</td><td class="num">7; 0.0008</td><td class="num">8; 0.0002</td></tr>
+</table>
+</div>
+    <ul>
+      <li><strong>Standard prefers small batches</strong>: its best batch is 45, and batch 144 costs 0.02.</li>
+      <li><strong>Matryoshka barely depends on batch</strong> (under 0.004 from 36 to 144) <strong>and wants a lower LR</strong>: 0.70&times; the base at batch 72, vs 1.09&times;.</li>
+    </ul>
+    <p>The best LR at each batch gives each ladder an LR rule,</p>
+    <div class="eqn">$$\eta_{\text{ref}} = 0.012 \cdot m \left(\frac{B}{72}\right)^{q},$$</div>
+    <p class="where">where $B$ is the batch in sequences, and $m = 1.09$, $q = 0.48$ (standard) or $m = 0.70$, $q = 0.38$ (Matryoshka). The batch grows with each rung's token budget; the standard ladder uses about 0.6&times; the Matryoshka batch, near its own best.</p>
+    <p>The rules hold at 12 layers: 0.71&times; and 1.41&times; the rule's LR are both worse than the rule, in both ladders. (The grid used sign-rule balancing; we kept the rules when switching to Quantile Balancing.)</p>
+
+    <h3 id="lower">4.2 Grown rungs are lower at every size</h3>
 
     <figure class="fig">
       <svg id="fcurves" role="img" style="width:547px;max-width:100%" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 342.183164 230.18" xmlns="http://www.w3.org/2000/svg" version="1.1">
@@ -5903,7 +7311,7 @@ L 199.669414 38.8
   </clipPath>
  </defs>
 </svg>
-      <figcaption><strong>Figure 2.</strong> Training loss against compute (log&ndash;log), one curve per rung (8&ndash;14L, lighter = smaller). Orange: standard ladder, each run starting from random weights. Blue: Matryoshka ladder, each run starting from the trained rung below, so its curve starts low on the left. Markers: final test losses; dashed lines: the power law fitted to each ladder&rsquo;s final losses.</figcaption>
+      <figcaption><strong>Figure 3.</strong> Training loss against compute (log&ndash;log), one curve per rung (8&ndash;14L, lighter = smaller). Orange: standard ladder, each run starting from random weights. Blue: Matryoshka ladder, each run starting from the trained rung below, so its curve starts low on the left. Markers: final test losses; dashed lines: the power law fitted to each ladder&rsquo;s final losses.</figcaption>
     </figure>
 
     <div class="table-wrap">
@@ -5918,7 +7326,7 @@ L 199.669414 38.8
     <p class="where">Final test loss, mean over seeds (seeds in brackets). $\pm$: seed noise. $M$ is read off the standard law fitted to 8&ndash;14L.</p>
     <p>The Matryoshka rung is lower at every size, by 0.023 to 0.032. The standard ladder would need 1.24&ndash;1.28&times; the compute to match it: about 20% of the compute is saved at every rung.</p>
 
-    <h3 id="laws">4.2 Both ladders follow a power law, and predict ahead</h3>
+    <h3 id="laws">4.3 Both ladders follow a power law, and predict ahead</h3>
 
     <p><strong>First test.</strong> With 8&ndash;12L finished, we fitted both ladders and committed predictions for 14, 16 and 18 layers. Then the 14-layer runs started.</p>
     <div class="table-wrap">
@@ -6940,7 +8348,7 @@ z
   </clipPath>
  </defs>
 </svg>
-      <figcaption><strong>Figure 3.</strong> Final test loss against compute (log&ndash;log). Filled: finished rungs. Lines: laws fitted to 8&ndash;14L. Grey at 14L: what 8&ndash;12L predicted. Hollow at 16L and 18L: the current predictions, with 95% intervals.</figcaption>
+      <figcaption><strong>Figure 4.</strong> Final test loss against compute (log&ndash;log). Filled: finished rungs. Lines: laws fitted to 8&ndash;14L. Grey at 14L: what 8&ndash;12L predicted. Hollow at 16L and 18L: the current predictions, with 95% intervals.</figcaption>
     </figure>
 
     <div class="table-wrap">
@@ -6952,7 +8360,7 @@ z
 </div>
     <p class="where">Committed on 20 November, before the 16L runs started. 16L results are expected around 24 November, 18L in early December.</p>
 
-    <h3 id="reuse">4.3 Where the saving comes from</h3>
+    <h3 id="reuse">4.4 Where the saving comes from</h3>
 
     <p>A grown rung starts from the rung below, so a natural guess is that the saving is the compute it reuses. Write the compute a grown rung is worth as its own plus a fraction $\kappa$ of its donor's:</p>
     <div class="eqn">$$M_k\, C_k = C_k + \kappa_k\, C_{k-1}.$$</div>
@@ -7226,7 +8634,7 @@ z
   </clipPath>
  </defs>
 </svg>
-      <figcaption><strong>Figure 4.</strong> Grey: the donor's compute, as a share of this rung's. Blue: the extra compute the grown rung is worth, $M - 1$. At the first step they match; later the donor's share grows but the extra stays near 25%.</figcaption>
+      <figcaption><strong>Figure 5.</strong> Grey: the donor's compute, as a share of this rung's. Blue: the extra compute the grown rung is worth, $M - 1$. At the first step they match; later the donor's share grows but the extra stays near 25%.</figcaption>
     </figure>
 
     <div class="table-wrap">
@@ -7243,7 +8651,7 @@ z
       <li><strong>Only the last donor counts.</strong> A 12L grown from the standard 10L ends at the same loss as the Matryoshka 12L (2.3935 vs 2.3934), although its donor is 0.032 worse. What matters is the compute of the rung it grows from, not the whole chain.</li>
     </ul>
 
-    <h3 id="downstream">4.4 Downstream tasks</h3>
+    <h3 id="downstream">4.5 Downstream tasks</h3>
 
     <p>Zero-shot, with the prompts and scoring of lm-eval-harness. Besides accuracy we report a <strong>soft metric</strong> that moves even near chance: the log-probability share of the correct choice (closer to 0 is better).</p>
     <div class="table-wrap">
@@ -7542,7 +8950,7 @@ z
   </clipPath>
  </defs>
 </svg>
-      <figcaption><strong>Figure 5.</strong> Transfer rate of the 8L &rarr; 10L step against the token budget (error bars: 2 standard errors). A fourfold change in budget moves it by less than 0.01. The main ladder gives similar values: 0.19, 0.19 and 0.23 for its three steps.</figcaption>
+      <figcaption><strong>Figure 6.</strong> Transfer rate of the 8L &rarr; 10L step against the token budget (error bars: 2 standard errors). A fourfold change in budget moves it by less than 0.01. The main ladder gives similar values: 0.19, 0.19 and 0.23 for its three steps.</figcaption>
     </figure>
 
     <h3 id="density">5.2 Smaller steps between rungs</h3>
@@ -8108,7 +9516,7 @@ z
   </clipPath>
  </defs>
 </svg>
-      <figcaption><strong>Figure 6.</strong> Final test loss at each depth. The denser the chain, the lower it ends: dense 2.4500, medium 2.4720, sparse 2.4900, standard 2.5125.</figcaption>
+      <figcaption><strong>Figure 7.</strong> Final test loss at each depth. The denser the chain, the lower it ends: dense 2.4500, medium 2.4720, sparse 2.4900, standard 2.5125.</figcaption>
     </figure>
     <div class="table-wrap">
 <table>
@@ -8508,7 +9916,7 @@ z
   </clipPath>
  </defs>
 </svg>
-      <figcaption><strong>Figure 7.</strong> Gain over standard at each rung. A single step's gain shrinks with its size, but along a chain it stays steady (about 0.06 dense, 0.04 medium). Grey: what one standard rung buys.</figcaption>
+      <figcaption><strong>Figure 8.</strong> Gain over standard at each rung. A single step's gain shrinks with its size, but along a chain it stays steady (about 0.06 dense, 0.04 medium). Grey: what one standard rung buys.</figcaption>
     </figure>
 
     <h3 id="collapse">5.3 Loss collapses and load balancing</h3>
@@ -12432,7 +13840,7 @@ L 168.639414 93.482125
   </clipPath>
  </defs>
 </svg>
-      <figcaption><strong>Figure 8.</strong> Training loss of the 12-layer standard run with each balancing method. Triangles: collapses of the sign-rule run. The Quantile Balancing run, with the same LR and batch, has none.</figcaption>
+      <figcaption><strong>Figure 9.</strong> Training loss of the 12-layer standard run with each balancing method. Triangles: collapses of the sign-rule run. The Quantile Balancing run, with the same LR and batch, has none.</figcaption>
     </figure>
     <div class="table-wrap">
 <table>
@@ -12463,1413 +13871,7 @@ L 168.639414 93.482125
 
         <h2 id="appendix"><span class="num">A</span>Appendix</h2>
 
-    <h3>A.1 Tuning grid</h3>
-    <p>At 10 layers we trained each ladder at batch 36, 72 and 144 with 2&ndash;4 learning rates each (7 standard runs, 8 Matryoshka runs, all grown from the same 8L), and fitted a quadratic surface in log LR and log batch to the final loss. The best LR at each batch gives the LR rule</p>
-    <div class="eqn">$$\eta_{\text{ref}} = 0.012 \cdot m \left(\frac{B}{72}\right)^{q},$$</div>
-    <p class="where">where $B$ is the batch in sequences and $m$, $q$ come from the table (standard $m = 1.09$, $q = 0.48$; Matryoshka $m = 0.70$, $q = 0.38$). The grid used sign-rule balancing; we kept the rules when switching to Quantile Balancing.</p>
-    <figure class="fig">
-      <div class="fig-pair"><div><div class="sub">standard, 10 layers</div><svg id="ftunescratch" role="img" style="width:376px;max-width:100%" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 235.183164 174.740664" xmlns="http://www.w3.org/2000/svg" version="1.1">
- <defs>
-  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
- </defs>
- <g id="ftunescratch-figure_1">
-  <g id="ftunescratch-patch_1">
-   <path d="M 0 174.740664 
-L 235.183164 174.740664 
-L 235.183164 0 
-L 0 0 
-z
-" style="fill: #ffffff"/>
-  </g>
-  <g id="ftunescratch-axes_1">
-   <g id="ftunescratch-patch_2">
-    <path d="M 46.723164 142.92 
-L 230.863164 142.92 
-L 230.863164 4.32 
-L 46.723164 4.32 
-z
-" style="fill: #ffffff"/>
-   </g>
-   <g id="ftunescratch-matplotlib.axis_1">
-    <g id="ftunescratch-xtick_1">
-     <g id="ftunescratch-line2d_1">
-      <path d="M 46.723164 142.92 
-L 46.723164 4.32 
-" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
-     </g>
-     <g id="ftunescratch-line2d_2">
-      <defs>
-       <path id="ftunescratch-m8888728b41" d="M 0 0 
-L 0 3.5 
-" style="stroke: #52514e; stroke-width: 0.8"/>
-      </defs>
-      <g>
-       <use xlink:href="#ftunescratch-m8888728b41" x="46.723164" y="142.92" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="ftunescratch-text_1">
-      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="46.723164" y="155.998125" transform="rotate(-0 46.723164 155.998125)">×0.5</text>
-     </g>
-    </g>
-    <g id="ftunescratch-xtick_2">
-     <g id="ftunescratch-line2d_3">
-      <path d="M 85.074302 142.92 
-L 85.074302 4.32 
-" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
-     </g>
-     <g id="ftunescratch-line2d_4">
-      <g>
-       <use xlink:href="#ftunescratch-m8888728b41" x="85.074302" y="142.92" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="ftunescratch-text_2">
-      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="85.074302" y="155.998125" transform="rotate(-0 85.074302 155.998125)">×0.71</text>
-     </g>
-    </g>
-    <g id="ftunescratch-xtick_3">
-     <g id="ftunescratch-line2d_5">
-      <path d="M 122.532267 142.92 
-L 122.532267 4.32 
-" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
-     </g>
-     <g id="ftunescratch-line2d_6">
-      <g>
-       <use xlink:href="#ftunescratch-m8888728b41" x="122.532267" y="142.92" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="ftunescratch-text_3">
-      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="122.532267" y="155.998125" transform="rotate(-0 122.532267 155.998125)">×1</text>
-     </g>
-    </g>
-    <g id="ftunescratch-xtick_4">
-     <g id="ftunescratch-line2d_7">
-      <path d="M 160.110473 142.92 
-L 160.110473 4.32 
-" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
-     </g>
-     <g id="ftunescratch-line2d_8">
-      <g>
-       <use xlink:href="#ftunescratch-m8888728b41" x="160.110473" y="142.92" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="ftunescratch-text_4">
-      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="160.110473" y="155.998125" transform="rotate(-0 160.110473 155.998125)">×1.41</text>
-     </g>
-    </g>
-    <g id="ftunescratch-xtick_5">
-     <g id="ftunescratch-line2d_9">
-      <path d="M 198.341371 142.92 
-L 198.341371 4.32 
-" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
-     </g>
-     <g id="ftunescratch-line2d_10">
-      <g>
-       <use xlink:href="#ftunescratch-m8888728b41" x="198.341371" y="142.92" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="ftunescratch-text_5">
-      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="198.341371" y="155.998125" transform="rotate(-0 198.341371 155.998125)">×2</text>
-     </g>
-    </g>
-    <g id="ftunescratch-text_6">
-     <text style="font-size: 8.5px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="138.793164" y="168.378672" transform="rotate(-0 138.793164 168.378672)">learning rate (× base 1.2e-2)</text>
-    </g>
-   </g>
-   <g id="ftunescratch-matplotlib.axis_2">
-    <g id="ftunescratch-ytick_1">
-     <g id="ftunescratch-line2d_11">
-      <path d="M 46.723164 142.92 
-L 230.863164 142.92 
-" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
-     </g>
-     <g id="ftunescratch-line2d_12">
-      <defs>
-       <path id="ftunescratch-mb321c47251" d="M 0 0 
-L -3.5 0 
-" style="stroke: #52514e; stroke-width: 0.8"/>
-      </defs>
-      <g>
-       <use xlink:href="#ftunescratch-mb321c47251" x="46.723164" y="142.92" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="ftunescratch-text_7">
-      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="145.959063" transform="rotate(-0 39.723164 145.959063)">2.545</text>
-     </g>
-    </g>
-    <g id="ftunescratch-ytick_2">
-     <g id="ftunescratch-line2d_13">
-      <path d="M 46.723164 124.19027 
-L 230.863164 124.19027 
-" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
-     </g>
-     <g id="ftunescratch-line2d_14">
-      <g>
-       <use xlink:href="#ftunescratch-mb321c47251" x="46.723164" y="124.19027" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="ftunescratch-text_8">
-      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="127.229333" transform="rotate(-0 39.723164 127.229333)">2.550</text>
-     </g>
-    </g>
-    <g id="ftunescratch-ytick_3">
-     <g id="ftunescratch-line2d_15">
-      <path d="M 46.723164 105.460541 
-L 230.863164 105.460541 
-" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
-     </g>
-     <g id="ftunescratch-line2d_16">
-      <g>
-       <use xlink:href="#ftunescratch-mb321c47251" x="46.723164" y="105.460541" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="ftunescratch-text_9">
-      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="108.499603" transform="rotate(-0 39.723164 108.499603)">2.555</text>
-     </g>
-    </g>
-    <g id="ftunescratch-ytick_4">
-     <g id="ftunescratch-line2d_17">
-      <path d="M 46.723164 86.730811 
-L 230.863164 86.730811 
-" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
-     </g>
-     <g id="ftunescratch-line2d_18">
-      <g>
-       <use xlink:href="#ftunescratch-mb321c47251" x="46.723164" y="86.730811" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="ftunescratch-text_10">
-      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="89.769873" transform="rotate(-0 39.723164 89.769873)">2.560</text>
-     </g>
-    </g>
-    <g id="ftunescratch-ytick_5">
-     <g id="ftunescratch-line2d_19">
-      <path d="M 46.723164 68.001081 
-L 230.863164 68.001081 
-" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
-     </g>
-     <g id="ftunescratch-line2d_20">
-      <g>
-       <use xlink:href="#ftunescratch-mb321c47251" x="46.723164" y="68.001081" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="ftunescratch-text_11">
-      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="71.040144" transform="rotate(-0 39.723164 71.040144)">2.565</text>
-     </g>
-    </g>
-    <g id="ftunescratch-ytick_6">
-     <g id="ftunescratch-line2d_21">
-      <path d="M 46.723164 49.271351 
-L 230.863164 49.271351 
-" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
-     </g>
-     <g id="ftunescratch-line2d_22">
-      <g>
-       <use xlink:href="#ftunescratch-mb321c47251" x="46.723164" y="49.271351" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="ftunescratch-text_12">
-      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="52.310414" transform="rotate(-0 39.723164 52.310414)">2.570</text>
-     </g>
-    </g>
-    <g id="ftunescratch-ytick_7">
-     <g id="ftunescratch-line2d_23">
-      <path d="M 46.723164 30.541622 
-L 230.863164 30.541622 
-" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
-     </g>
-     <g id="ftunescratch-line2d_24">
-      <g>
-       <use xlink:href="#ftunescratch-mb321c47251" x="46.723164" y="30.541622" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="ftunescratch-text_13">
-      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="33.580684" transform="rotate(-0 39.723164 33.580684)">2.575</text>
-     </g>
-    </g>
-    <g id="ftunescratch-ytick_8">
-     <g id="ftunescratch-line2d_25">
-      <path d="M 46.723164 11.811892 
-L 230.863164 11.811892 
-" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
-     </g>
-     <g id="ftunescratch-line2d_26">
-      <g>
-       <use xlink:href="#ftunescratch-mb321c47251" x="46.723164" y="11.811892" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="ftunescratch-text_14">
-      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="14.850954" transform="rotate(-0 39.723164 14.850954)">2.580</text>
-     </g>
-    </g>
-    <g id="ftunescratch-text_15">
-     <text style="font-size: 8.5px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="10.778672" y="73.62" transform="rotate(-90 10.778672 73.62)">final test loss</text>
-    </g>
-   </g>
-   <g id="ftunescratch-line2d_27">
-    <path d="M 60.412184 93.663137 
-L 61.139286 94.906736 
-L 61.866389 96.124038 
-L 62.593491 97.315042 
-L 63.320593 98.47975 
-L 64.047695 99.61816 
-L 64.774797 100.730273 
-L 65.5019 101.816088 
-L 66.229002 102.875607 
-L 66.956104 103.908828 
-L 67.683206 104.915752 
-L 68.410308 105.896379 
-L 69.137411 106.850709 
-L 69.864513 107.778741 
-L 70.591615 108.680476 
-L 71.318717 109.555914 
-L 72.045819 110.405055 
-L 72.772922 111.227899 
-L 73.500024 112.024445 
-L 74.227126 112.794694 
-L 74.954228 113.538646 
-L 75.681331 114.256301 
-L 76.408433 114.947658 
-L 77.135535 115.612718 
-L 77.862637 116.251481 
-L 78.589739 116.863947 
-L 79.316842 117.450115 
-L 80.043944 118.009987 
-L 80.771046 118.543561 
-L 81.498148 119.050838 
-L 82.22525 119.531817 
-L 82.952353 119.9865 
-L 83.679455 120.414885 
-L 84.406557 120.816973 
-L 85.133659 121.192764 
-L 85.860762 121.542257 
-L 86.587864 121.865454 
-L 87.314966 122.162353 
-L 88.042068 122.432955 
-L 88.76917 122.677259 
-L 89.496273 122.895267 
-L 90.223375 123.086977 
-L 90.950477 123.25239 
-L 91.677579 123.391506 
-L 92.404681 123.504324 
-L 93.131784 123.590845 
-L 93.858886 123.65107 
-L 94.585988 123.684996 
-L 95.31309 123.692626 
-L 96.040193 123.673959 
-L 96.767295 123.628994 
-L 97.494397 123.557732 
-L 98.221499 123.460172 
-L 98.948601 123.336316 
-L 99.675704 123.186162 
-L 100.402806 123.009711 
-L 101.129908 122.806963 
-L 101.85701 122.577918 
-L 102.584112 122.322575 
-L 103.311215 122.040936 
-L 104.038317 121.732999 
-L 104.765419 121.398764 
-L 105.492521 121.038233 
-L 106.219624 120.651404 
-L 106.946726 120.238278 
-L 107.673828 119.798855 
-L 108.40093 119.333135 
-L 109.128032 118.841117 
-L 109.855135 118.322803 
-L 110.582237 117.778191 
-L 111.309339 117.207281 
-L 112.036441 116.610075 
-L 112.763543 115.986571 
-L 113.490646 115.33677 
-L 114.217748 114.660672 
-L 114.94485 113.958277 
-L 115.671952 113.229584 
-L 116.399055 112.474595 
-L 117.126157 111.693308 
-L 117.853259 110.885723 
-L 118.580361 110.051842 
-L 119.307463 109.191663 
-L 120.034566 108.305187 
-L 120.761668 107.392414 
-L 121.48877 106.453344 
-L 122.215872 105.487977 
-L 122.942974 104.496312 
-L 123.670077 103.47835 
-L 124.397179 102.434091 
-L 125.124281 101.363534 
-L 125.851383 100.26668 
-L 126.578486 99.14353 
-L 127.305588 97.994081 
-L 128.03269 96.818336 
-L 128.759792 95.616294 
-L 129.486894 94.387954 
-L 130.213997 93.133317 
-L 130.941099 91.852383 
-L 131.668201 90.545151 
-L 132.395303 89.211623 
-L 133.122405 87.851797 
-L 133.849508 86.465674 
-L 134.57661 85.053253 
-L 135.303712 83.614536 
-L 136.030814 82.149521 
-L 136.757916 80.658209 
-L 137.485019 79.1406 
-L 138.212121 77.596693 
-L 138.939223 76.02649 
-L 139.666325 74.429989 
-L 140.393428 72.807191 
-L 141.12053 71.158096 
-L 141.847632 69.482703 
-L 142.574734 67.781013 
-L 143.301836 66.053026 
-L 144.028939 64.298742 
-L 144.756041 62.518161 
-L 145.483143 60.711282 
-L 146.210245 58.878106 
-L 146.937347 57.018633 
-" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #ff9b50; stroke-opacity: 0.9; stroke-linecap: round"/>
-   </g>
-   <g id="ftunescratch-line2d_28">
-    <path d="M 64.002658 -1 
-L 64.601067 1.015517 
-L 65.648288 4.488142 
-L 66.695508 7.906216 
-L 67.742729 11.269741 
-L 68.78995 14.578715 
-L 69.83717 17.83314 
-L 70.884391 21.033014 
-L 71.931612 24.178338 
-L 72.978833 27.269112 
-L 74.026053 30.305336 
-L 75.073274 33.28701 
-L 76.120495 36.214134 
-L 77.167715 39.086707 
-L 78.214936 41.904731 
-L 79.262157 44.668205 
-L 80.309377 47.377128 
-L 81.356598 50.031502 
-L 82.403819 52.631325 
-L 83.45104 55.176598 
-L 84.49826 57.667322 
-L 85.545481 60.103495 
-L 86.592702 62.485118 
-L 87.639922 64.812191 
-L 88.687143 67.084714 
-L 89.734364 69.302686 
-L 90.781584 71.466109 
-L 91.828805 73.574982 
-L 92.876026 75.629304 
-L 93.923247 77.629077 
-L 94.970467 79.574299 
-L 96.017688 81.464972 
-L 97.064909 83.301094 
-L 98.112129 85.082666 
-L 99.15935 86.809688 
-L 100.206571 88.48216 
-L 101.253791 90.100082 
-L 102.301012 91.663454 
-L 103.348233 93.172276 
-L 104.395454 94.626548 
-L 105.442674 96.02627 
-L 106.489895 97.371441 
-L 107.537116 98.662063 
-L 108.584336 99.898134 
-L 109.631557 101.079655 
-L 110.678778 102.206627 
-L 111.725999 103.279048 
-L 112.773219 104.296919 
-L 113.82044 105.26024 
-L 114.867661 106.169011 
-L 115.914881 107.023232 
-L 116.962102 107.822903 
-L 118.009323 108.568023 
-L 119.056543 109.258594 
-L 120.103764 109.894615 
-L 121.150985 110.476085 
-L 122.198206 111.003006 
-L 123.245426 111.475376 
-L 124.292647 111.893196 
-L 125.339868 112.256466 
-L 126.387088 112.565187 
-L 127.434309 112.819357 
-L 128.48153 113.018977 
-L 129.52875 113.164046 
-L 130.575971 113.254566 
-L 131.623192 113.290536 
-L 132.670413 113.271956 
-L 133.717633 113.198825 
-L 134.764854 113.071145 
-L 135.812075 112.888914 
-L 136.859295 112.652133 
-L 137.906516 112.360803 
-L 138.953737 112.014922 
-L 140.000957 111.614491 
-L 141.048178 111.15951 
-L 142.095399 110.649979 
-L 143.14262 110.085898 
-L 144.18984 109.467267 
-L 145.237061 108.794085 
-L 146.284282 108.066354 
-L 147.331502 107.284073 
-L 148.378723 106.447241 
-L 149.425944 105.555859 
-L 150.473164 104.609928 
-L 151.520385 103.609446 
-L 152.567606 102.554414 
-L 153.614827 101.444832 
-L 154.662047 100.2807 
-L 155.709268 99.062018 
-L 156.756489 97.788786 
-L 157.803709 96.461004 
-L 158.85093 95.078672 
-L 159.898151 93.641789 
-L 160.945372 92.150357 
-L 161.992592 90.604374 
-L 163.039813 89.003842 
-L 164.087034 87.348759 
-L 165.134254 85.639126 
-L 166.181475 83.874943 
-L 167.228696 82.056211 
-L 168.275916 80.182928 
-L 169.323137 78.255094 
-L 170.370358 76.272711 
-L 171.417579 74.235778 
-L 172.464799 72.144295 
-L 173.51202 69.998261 
-L 174.559241 67.797678 
-L 175.606461 65.542544 
-L 176.653682 63.232861 
-L 177.700903 60.868627 
-L 178.748123 58.449843 
-L 179.795344 55.97651 
-L 180.842565 53.448626 
-L 181.889786 50.866192 
-L 182.937006 48.229208 
-L 183.984227 45.537673 
-L 185.031448 42.791589 
-" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #cf6f19; stroke-opacity: 0.9; stroke-linecap: round"/>
-   </g>
-   <g id="ftunescratch-line2d_29">
-    <path d="M 136.221287 21.925787 
-L 136.94839 23.077164 
-L 137.675492 24.202244 
-L 138.402594 25.301027 
-L 139.129696 26.373512 
-L 139.856798 27.419701 
-L 140.583901 28.439592 
-L 141.311003 29.433186 
-L 142.038105 30.400482 
-L 142.765207 31.341482 
-L 143.492309 32.256184 
-L 144.219412 33.144589 
-L 144.946514 34.006697 
-L 145.673616 34.842508 
-L 146.400718 35.652021 
-L 147.127821 36.435237 
-L 147.854923 37.192156 
-L 148.582025 37.922778 
-L 149.309127 38.627102 
-L 150.036229 39.305129 
-L 150.763332 39.956859 
-L 151.490434 40.582292 
-L 152.217536 41.181428 
-L 152.944638 41.754266 
-L 153.67174 42.300807 
-L 154.398843 42.821051 
-L 155.125945 43.314998 
-L 155.853047 43.782648 
-L 156.580149 44.224 
-L 157.307252 44.639055 
-L 158.034354 45.027813 
-L 158.761456 45.390273 
-L 159.488558 45.726437 
-L 160.21566 46.036303 
-L 160.942763 46.319872 
-L 161.669865 46.577143 
-L 162.396967 46.808118 
-L 163.124069 47.012795 
-L 163.851171 47.191175 
-L 164.578274 47.343258 
-L 165.305376 47.469044 
-L 166.032478 47.568532 
-L 166.75958 47.641723 
-L 167.486683 47.688617 
-L 168.213785 47.709214 
-L 168.940887 47.703513 
-L 169.667989 47.671516 
-L 170.395091 47.613221 
-L 171.122194 47.528628 
-L 171.849296 47.417739 
-L 172.576398 47.280552 
-L 173.3035 47.117069 
-L 174.030602 46.927288 
-L 174.757705 46.711209 
-L 175.484807 46.468834 
-L 176.211909 46.200161 
-L 176.939011 45.905191 
-L 177.666113 45.583924 
-L 178.393216 45.23636 
-L 179.120318 44.862498 
-L 179.84742 44.462339 
-L 180.574522 44.035883 
-L 181.301625 43.58313 
-L 182.028727 43.104079 
-L 182.755829 42.598732 
-L 183.482931 42.067087 
-L 184.210033 41.509144 
-L 184.937136 40.924905 
-L 185.664238 40.314368 
-L 186.39134 39.677535 
-L 187.118442 39.014404 
-L 187.845544 38.324975 
-L 188.572647 37.60925 
-L 189.299749 36.867227 
-L 190.026851 36.098907 
-L 190.753953 35.30429 
-L 191.481056 34.483376 
-L 192.208158 33.636164 
-L 192.93526 32.762655 
-L 193.662362 31.862849 
-L 194.389464 30.936746 
-L 195.116567 29.984345 
-L 195.843669 29.005648 
-L 196.570771 28.000653 
-L 197.297873 26.969361 
-L 198.024975 25.911771 
-L 198.752078 24.827885 
-L 199.47918 23.717701 
-L 200.206282 22.58122 
-L 200.933384 21.418442 
-L 201.660487 20.229366 
-L 202.387589 19.013993 
-L 203.114691 17.772323 
-L 203.841793 16.504356 
-L 204.568895 15.210092 
-L 205.295998 13.88953 
-L 206.0231 12.542672 
-L 206.750202 11.169515 
-L 207.477304 9.770062 
-L 208.204406 8.344312 
-L 208.931509 6.892264 
-L 209.658611 5.413919 
-L 210.385713 3.909277 
-L 211.112815 2.378338 
-L 211.839918 0.821101 
-L 212.56702 -0.762433 
-L 212.67432 -1 
-" clip-path="url(#ftunescratch-p89bd9c5578)" style="fill: none; stroke: #9a4400; stroke-opacity: 0.9; stroke-linecap: round"/>
-   </g>
-   <g id="ftunescratch-patch_3">
-    <path d="M 46.723164 142.92 
-L 46.723164 4.32 
-" style="fill: none; stroke: #c3c2b7; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
-   </g>
-   <g id="ftunescratch-patch_4">
-    <path d="M 46.723164 142.92 
-L 230.863164 142.92 
-" style="fill: none; stroke: #c3c2b7; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
-   </g>
-   <g id="ftunescratch-line2d_30">
-    <defs>
-     <path id="ftunescratch-m86267ab58a" d="M 0 3.25 
-C 0.86191 3.25 1.688635 2.907559 2.298097 2.298097 
-C 2.907559 1.688635 3.25 0.86191 3.25 0 
-C 3.25 -0.86191 2.907559 -1.688635 2.298097 -2.298097 
-C 1.688635 -2.907559 0.86191 -3.25 0 -3.25 
-C -0.86191 -3.25 -1.688635 -2.907559 -2.298097 -2.298097 
-C -2.907559 -1.688635 -3.25 -0.86191 -3.25 0 
-C -3.25 0.86191 -2.907559 1.688635 -2.298097 2.298097 
-C -1.688635 2.907559 -0.86191 3.25 0 3.25 
-z
-" style="stroke: #ffffff; stroke-width: 1.2"/>
-    </defs>
-    <g clip-path="url(#ftunescratch-p89bd9c5578)">
-     <use xlink:href="#ftunescratch-m86267ab58a" x="84.817264" y="123.212578" style="fill: #ff9b50; stroke: #ffffff; stroke-width: 1.2"/>
-     <use xlink:href="#ftunescratch-m86267ab58a" x="122.532267" y="102.879584" style="fill: #ff9b50; stroke: #ffffff; stroke-width: 1.2"/>
-    </g>
-   </g>
-   <g id="ftunescratch-line2d_31">
-    <defs>
-     <path id="ftunescratch-m13f93820e9" d="M 0 3.25 
-C 0.86191 3.25 1.688635 2.907559 2.298097 2.298097 
-C 2.907559 1.688635 3.25 0.86191 3.25 0 
-C 3.25 -0.86191 2.907559 -1.688635 2.298097 -2.298097 
-C 1.688635 -2.907559 0.86191 -3.25 0 -3.25 
-C -0.86191 -3.25 -1.688635 -2.907559 -2.298097 -2.298097 
-C -2.907559 -1.688635 -3.25 -0.86191 -3.25 0 
-C -3.25 0.86191 -2.907559 1.688635 -2.298097 2.298097 
-C -1.688635 2.907559 -0.86191 3.25 0 3.25 
-z
-" style="stroke: #ffffff; stroke-width: 1.2"/>
-    </defs>
-    <g clip-path="url(#ftunescratch-p89bd9c5578)">
-     <use xlink:href="#ftunescratch-m13f93820e9" x="84.817264" y="58.415205" style="fill: #cf6f19; stroke: #ffffff; stroke-width: 1.2"/>
-     <use xlink:href="#ftunescratch-m13f93820e9" x="122.532267" y="106.842795" style="fill: #cf6f19; stroke: #ffffff; stroke-width: 1.2"/>
-     <use xlink:href="#ftunescratch-m13f93820e9" x="160.626367" y="96.927276" style="fill: #cf6f19; stroke: #ffffff; stroke-width: 1.2"/>
-    </g>
-   </g>
-   <g id="ftunescratch-line2d_32">
-    <defs>
-     <path id="ftunescratch-m563bab33c9" d="M 0 3.25 
-C 0.86191 3.25 1.688635 2.907559 2.298097 2.298097 
-C 2.907559 1.688635 3.25 0.86191 3.25 0 
-C 3.25 -0.86191 2.907559 -1.688635 2.298097 -2.298097 
-C 1.688635 -2.907559 0.86191 -3.25 0 -3.25 
-C -0.86191 -3.25 -1.688635 -2.907559 -2.298097 -2.298097 
-C -2.907559 -1.688635 -3.25 -0.86191 -3.25 0 
-C -3.25 0.86191 -2.907559 1.688635 -2.298097 2.298097 
-C -1.688635 2.907559 -0.86191 3.25 0 3.25 
-z
-" style="stroke: #ffffff; stroke-width: 1.2"/>
-    </defs>
-    <g clip-path="url(#ftunescratch-p89bd9c5578)">
-     <use xlink:href="#ftunescratch-m563bab33c9" x="160.626367" y="48.379816" style="fill: #9a4400; stroke: #ffffff; stroke-width: 1.2"/>
-     <use xlink:href="#ftunescratch-m563bab33c9" x="198.341371" y="23.263249" style="fill: #9a4400; stroke: #ffffff; stroke-width: 1.2"/>
-    </g>
-   </g>
-   <g id="ftunescratch-legend_1">
-    <g id="ftunescratch-line2d_33">
-     <g>
-      <use xlink:href="#ftunescratch-m86267ab58a" x="168.864414" y="106.996875" style="fill: #ff9b50; stroke: #ffffff; stroke-width: 1.2"/>
-     </g>
-    </g>
-    <g id="ftunescratch-text_16">
-     <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="183.264414" y="109.796875" transform="rotate(-0 183.264414 109.796875)">batch 36</text>
-    </g>
-    <g id="ftunescratch-line2d_34">
-     <g>
-      <use xlink:href="#ftunescratch-m13f93820e9" x="168.864414" y="118.9975" style="fill: #cf6f19; stroke: #ffffff; stroke-width: 1.2"/>
-     </g>
-    </g>
-    <g id="ftunescratch-text_17">
-     <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="183.264414" y="121.7975" transform="rotate(-0 183.264414 121.7975)">batch 72</text>
-    </g>
-    <g id="ftunescratch-line2d_35">
-     <g>
-      <use xlink:href="#ftunescratch-m563bab33c9" x="168.864414" y="130.998125" style="fill: #9a4400; stroke: #ffffff; stroke-width: 1.2"/>
-     </g>
-    </g>
-    <g id="ftunescratch-text_18">
-     <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="183.264414" y="133.798125" transform="rotate(-0 183.264414 133.798125)">batch 144</text>
-    </g>
-   </g>
-  </g>
- </g>
- <defs>
-  <clipPath id="ftunescratch-p89bd9c5578">
-   <rect x="46.723164" y="4.32" width="184.14" height="138.6"/>
-  </clipPath>
- </defs>
-</svg>
-      </div><div><div class="sub">Matryoshka (grown from 8 layers), 10 layers</div><svg id="ftunegrown" role="img" style="width:386px;max-width:100%" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 241.080039 174.740664" xmlns="http://www.w3.org/2000/svg" version="1.1">
- <defs>
-  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
- </defs>
- <g id="ftunegrown-figure_1">
-  <g id="ftunegrown-patch_1">
-   <path d="M 0 174.740664 
-L 241.080039 174.740664 
-L 241.080039 0 
-L 0 0 
-z
-" style="fill: #ffffff"/>
-  </g>
-  <g id="ftunegrown-axes_1">
-   <g id="ftunegrown-patch_2">
-    <path d="M 46.723164 142.92 
-L 230.863164 142.92 
-L 230.863164 4.32 
-L 46.723164 4.32 
-z
-" style="fill: #ffffff"/>
-   </g>
-   <g id="ftunegrown-matplotlib.axis_1">
-    <g id="ftunegrown-xtick_1">
-     <g id="ftunegrown-line2d_1">
-      <path d="M 79.260563 142.92 
-L 79.260563 4.32 
-" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
-     </g>
-     <g id="ftunegrown-line2d_2">
-      <defs>
-       <path id="ftunegrown-m8888728b41" d="M 0 0 
-L 0 3.5 
-" style="stroke: #52514e; stroke-width: 0.8"/>
-      </defs>
-      <g>
-       <use xlink:href="#ftunegrown-m8888728b41" x="79.260563" y="142.92" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="ftunegrown-text_1">
-      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="79.260563" y="155.998125" transform="rotate(-0 79.260563 155.998125)">×0.5</text>
-     </g>
-    </g>
-    <g id="ftunegrown-xtick_2">
-     <g id="ftunegrown-line2d_3">
-      <path d="M 117.607753 142.92 
-L 117.607753 4.32 
-" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
-     </g>
-     <g id="ftunegrown-line2d_4">
-      <g>
-       <use xlink:href="#ftunegrown-m8888728b41" x="117.607753" y="142.92" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="ftunegrown-text_2">
-      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="117.607753" y="155.998125" transform="rotate(-0 117.607753 155.998125)">×0.71</text>
-     </g>
-    </g>
-    <g id="ftunegrown-xtick_3">
-     <g id="ftunegrown-line2d_5">
-      <path d="M 155.061864 142.92 
-L 155.061864 4.32 
-" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
-     </g>
-     <g id="ftunegrown-line2d_6">
-      <g>
-       <use xlink:href="#ftunegrown-m8888728b41" x="155.061864" y="142.92" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="ftunegrown-text_3">
-      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="155.061864" y="155.998125" transform="rotate(-0 155.061864 155.998125)">×1</text>
-     </g>
-    </g>
-    <g id="ftunegrown-xtick_4">
-     <g id="ftunegrown-line2d_7">
-      <path d="M 192.636202 142.92 
-L 192.636202 4.32 
-" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
-     </g>
-     <g id="ftunegrown-line2d_8">
-      <g>
-       <use xlink:href="#ftunegrown-m8888728b41" x="192.636202" y="142.92" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="ftunegrown-text_4">
-      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="192.636202" y="155.998125" transform="rotate(-0 192.636202 155.998125)">×1.41</text>
-     </g>
-    </g>
-    <g id="ftunegrown-xtick_5">
-     <g id="ftunegrown-line2d_9">
-      <path d="M 230.863164 142.92 
-L 230.863164 4.32 
-" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
-     </g>
-     <g id="ftunegrown-line2d_10">
-      <g>
-       <use xlink:href="#ftunegrown-m8888728b41" x="230.863164" y="142.92" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="ftunegrown-text_5">
-      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="230.863164" y="155.998125" transform="rotate(-0 230.863164 155.998125)">×2</text>
-     </g>
-    </g>
-    <g id="ftunegrown-text_6">
-     <text style="font-size: 8.5px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="138.793164" y="168.378672" transform="rotate(-0 138.793164 168.378672)">learning rate (× base 1.2e-2)</text>
-    </g>
-   </g>
-   <g id="ftunegrown-matplotlib.axis_2">
-    <g id="ftunegrown-ytick_1">
-     <g id="ftunegrown-line2d_11">
-      <path d="M 46.723164 131.682162 
-L 230.863164 131.682162 
-" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
-     </g>
-     <g id="ftunegrown-line2d_12">
-      <defs>
-       <path id="ftunegrown-mb321c47251" d="M 0 0 
-L -3.5 0 
-" style="stroke: #52514e; stroke-width: 0.8"/>
-      </defs>
-      <g>
-       <use xlink:href="#ftunegrown-mb321c47251" x="46.723164" y="131.682162" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="ftunegrown-text_7">
-      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="134.721225" transform="rotate(-0 39.723164 134.721225)">2.515</text>
-     </g>
-    </g>
-    <g id="ftunegrown-ytick_2">
-     <g id="ftunegrown-line2d_13">
-      <path d="M 46.723164 112.952432 
-L 230.863164 112.952432 
-" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
-     </g>
-     <g id="ftunegrown-line2d_14">
-      <g>
-       <use xlink:href="#ftunegrown-mb321c47251" x="46.723164" y="112.952432" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="ftunegrown-text_8">
-      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="115.991495" transform="rotate(-0 39.723164 115.991495)">2.520</text>
-     </g>
-    </g>
-    <g id="ftunegrown-ytick_3">
-     <g id="ftunegrown-line2d_15">
-      <path d="M 46.723164 94.222703 
-L 230.863164 94.222703 
-" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
-     </g>
-     <g id="ftunegrown-line2d_16">
-      <g>
-       <use xlink:href="#ftunegrown-mb321c47251" x="46.723164" y="94.222703" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="ftunegrown-text_9">
-      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="97.261765" transform="rotate(-0 39.723164 97.261765)">2.525</text>
-     </g>
-    </g>
-    <g id="ftunegrown-ytick_4">
-     <g id="ftunegrown-line2d_17">
-      <path d="M 46.723164 75.492973 
-L 230.863164 75.492973 
-" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
-     </g>
-     <g id="ftunegrown-line2d_18">
-      <g>
-       <use xlink:href="#ftunegrown-mb321c47251" x="46.723164" y="75.492973" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="ftunegrown-text_10">
-      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="78.532035" transform="rotate(-0 39.723164 78.532035)">2.530</text>
-     </g>
-    </g>
-    <g id="ftunegrown-ytick_5">
-     <g id="ftunegrown-line2d_19">
-      <path d="M 46.723164 56.763243 
-L 230.863164 56.763243 
-" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
-     </g>
-     <g id="ftunegrown-line2d_20">
-      <g>
-       <use xlink:href="#ftunegrown-mb321c47251" x="46.723164" y="56.763243" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="ftunegrown-text_11">
-      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="59.802306" transform="rotate(-0 39.723164 59.802306)">2.535</text>
-     </g>
-    </g>
-    <g id="ftunegrown-ytick_6">
-     <g id="ftunegrown-line2d_21">
-      <path d="M 46.723164 38.033514 
-L 230.863164 38.033514 
-" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
-     </g>
-     <g id="ftunegrown-line2d_22">
-      <g>
-       <use xlink:href="#ftunegrown-mb321c47251" x="46.723164" y="38.033514" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="ftunegrown-text_12">
-      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="41.072576" transform="rotate(-0 39.723164 41.072576)">2.540</text>
-     </g>
-    </g>
-    <g id="ftunegrown-ytick_7">
-     <g id="ftunegrown-line2d_23">
-      <path d="M 46.723164 19.303784 
-L 230.863164 19.303784 
-" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #ececec; stroke-width: 0.8; stroke-linecap: round"/>
-     </g>
-     <g id="ftunegrown-line2d_24">
-      <g>
-       <use xlink:href="#ftunegrown-mb321c47251" x="46.723164" y="19.303784" style="fill: #52514e; stroke: #52514e; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="ftunegrown-text_13">
-      <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #52514e" x="39.723164" y="22.342846" transform="rotate(-0 39.723164 22.342846)">2.545</text>
-     </g>
-    </g>
-    <g id="ftunegrown-text_14">
-     <text style="font-size: 8.5px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #52514e" x="10.778672" y="73.62" transform="rotate(-90 10.778672 73.62)">final test loss</text>
-    </g>
-   </g>
-   <g id="ftunegrown-line2d_25">
-    <path d="M 54.857995 110.864327 
-L 55.588208 111.367229 
-L 56.31842 111.858301 
-L 57.048633 112.337544 
-L 57.778846 112.804957 
-L 58.509059 113.260541 
-L 59.239271 113.704296 
-L 59.969484 114.136221 
-L 60.699697 114.556317 
-L 61.42991 114.964583 
-L 62.160122 115.36102 
-L 62.890335 115.745627 
-L 63.620548 116.118405 
-L 64.35076 116.479353 
-L 65.080973 116.828472 
-L 65.811186 117.165762 
-L 66.541399 117.491222 
-L 67.271611 117.804852 
-L 68.001824 118.106653 
-L 68.732037 118.396625 
-L 69.46225 118.674767 
-L 70.192462 118.94108 
-L 70.922675 119.195563 
-L 71.652888 119.438217 
-L 72.383101 119.669041 
-L 73.113313 119.888036 
-L 73.843526 120.095202 
-L 74.573739 120.290538 
-L 75.303952 120.474044 
-L 76.034164 120.645721 
-L 76.764377 120.805569 
-L 77.49459 120.953587 
-L 78.224802 121.089776 
-L 78.955015 121.214135 
-L 79.685228 121.326665 
-L 80.415441 121.427366 
-L 81.145653 121.516237 
-L 81.875866 121.593278 
-L 82.606079 121.65849 
-L 83.336292 121.711873 
-L 84.066504 121.753426 
-L 84.796717 121.783149 
-L 85.52693 121.801044 
-L 86.257143 121.807108 
-L 86.987355 121.801344 
-L 87.717568 121.78375 
-L 88.447781 121.754326 
-L 89.177994 121.713073 
-L 89.908206 121.65999 
-L 90.638419 121.595078 
-L 91.368632 121.518337 
-L 92.098845 121.429766 
-L 92.829057 121.329366 
-L 93.55927 121.217136 
-L 94.289483 121.093077 
-L 95.019695 120.957188 
-L 95.749908 120.80947 
-L 96.480121 120.649922 
-L 97.210334 120.478545 
-L 97.940546 120.295339 
-L 98.670759 120.100303 
-L 99.400972 119.893438 
-L 100.131185 119.674743 
-L 100.861397 119.444218 
-L 101.59161 119.201865 
-L 102.321823 118.947681 
-L 103.052036 118.681669 
-L 103.782248 118.403827 
-L 104.512461 118.114155 
-L 105.242674 117.812654 
-L 105.972887 117.499324 
-L 106.703099 117.174164 
-L 107.433312 116.837174 
-L 108.163525 116.488355 
-L 108.893737 116.127707 
-L 109.62395 115.755229 
-L 110.354163 115.370922 
-L 111.084376 114.974785 
-L 111.814588 114.566819 
-L 112.544801 114.147024 
-L 113.275014 113.715399 
-L 114.005227 113.271944 
-L 114.735439 112.81666 
-L 115.465652 112.349547 
-L 116.195865 111.870604 
-L 116.926078 111.379832 
-L 117.65629 110.87723 
-L 118.386503 110.362799 
-L 119.116716 109.836538 
-L 119.846929 109.298448 
-L 120.577141 108.748529 
-L 121.307354 108.18678 
-L 122.037567 107.613201 
-L 122.767779 107.027793 
-L 123.497992 106.430556 
-L 124.228205 105.821489 
-L 124.958418 105.200593 
-L 125.68863 104.567867 
-L 126.418843 103.923312 
-L 127.149056 103.266927 
-L 127.879269 102.598713 
-L 128.609481 101.918669 
-L 129.339694 101.226796 
-L 130.069907 100.523094 
-L 130.80012 99.807562 
-L 131.530332 99.080201 
-L 132.260545 98.34101 
-L 132.990758 97.58999 
-L 133.720971 96.82714 
-L 134.451183 96.052461 
-L 135.181396 95.265952 
-L 135.911609 94.467614 
-L 136.641822 93.657446 
-L 137.372034 92.835449 
-L 138.102247 92.001623 
-L 138.83246 91.155967 
-L 139.562672 90.298482 
-L 140.292885 89.429167 
-L 141.023098 88.548023 
-L 141.753311 87.655049 
-" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #ff9b50; stroke-opacity: 0.9; stroke-linecap: round"/>
-   </g>
-   <g id="ftunegrown-line2d_26">
-    <path d="M 54.857995 86.775573 
-L 56.225193 88.597924 
-L 57.592392 90.378806 
-L 58.95959 92.118218 
-L 60.326789 93.81616 
-L 61.693987 95.472634 
-L 63.061186 97.087637 
-L 64.428384 98.661171 
-L 65.795583 100.193236 
-L 67.162781 101.683831 
-L 68.529979 103.132956 
-L 69.897178 104.540612 
-L 71.264376 105.906798 
-L 72.631575 107.231515 
-L 73.998773 108.514763 
-L 75.365972 109.756541 
-L 76.73317 110.956849 
-L 78.100369 112.115688 
-L 79.467567 113.233057 
-L 80.834766 114.308957 
-L 82.201964 115.343387 
-L 83.569162 116.336348 
-L 84.936361 117.287839 
-L 86.303559 118.197861 
-L 87.670758 119.066413 
-L 89.037956 119.893496 
-L 90.405155 120.679109 
-L 91.772353 121.423253 
-L 93.139552 122.125927 
-L 94.50675 122.787131 
-L 95.873949 123.406866 
-L 97.241147 123.985132 
-L 98.608345 124.521928 
-L 99.975544 125.017254 
-L 101.342742 125.471111 
-L 102.709941 125.883499 
-L 104.077139 126.254417 
-L 105.444338 126.583865 
-L 106.811536 126.871844 
-L 108.178735 127.118354 
-L 109.545933 127.323394 
-L 110.913132 127.486964 
-L 112.28033 127.609065 
-L 113.647528 127.689696 
-L 115.014727 127.728858 
-L 116.381925 127.72655 
-L 117.749124 127.682773 
-L 119.116322 127.597526 
-L 120.483521 127.47081 
-L 121.850719 127.302624 
-L 123.217918 127.092969 
-L 124.585116 126.841844 
-L 125.952315 126.54925 
-L 127.319513 126.215186 
-L 128.686712 125.839653 
-L 130.05391 125.42265 
-L 131.421108 124.964177 
-L 132.788307 124.464235 
-L 134.155505 123.922824 
-L 135.522704 123.339943 
-L 136.889902 122.715592 
-L 138.257101 122.049772 
-L 139.624299 121.342483 
-L 140.991498 120.593724 
-L 142.358696 119.803495 
-L 143.725895 118.971797 
-L 145.093093 118.09863 
-L 146.460291 117.183992 
-L 147.82749 116.227886 
-L 149.194688 115.23031 
-L 150.561887 114.191264 
-L 151.929085 113.110749 
-L 153.296284 111.988764 
-L 154.663482 110.82531 
-L 156.030681 109.620386 
-L 157.397879 108.373993 
-L 158.765078 107.08613 
-L 160.132276 105.756798 
-L 161.499474 104.385996 
-L 162.866673 102.973725 
-L 164.233871 101.519984 
-L 165.60107 100.024773 
-L 166.968268 98.488093 
-L 168.335467 96.909944 
-L 169.702665 95.290325 
-L 171.069864 93.629237 
-L 172.437062 91.926679 
-L 173.804261 90.182651 
-L 175.171459 88.397154 
-L 176.538657 86.570188 
-L 177.905856 84.701751 
-L 179.273054 82.791846 
-L 180.640253 80.840471 
-L 182.007451 78.847626 
-L 183.37465 76.813312 
-L 184.741848 74.737528 
-L 186.109047 72.620275 
-L 187.476245 70.461553 
-L 188.843444 68.26136 
-L 190.210642 66.019699 
-L 191.57784 63.736567 
-L 192.945039 61.411967 
-L 194.312237 59.045896 
-L 195.679436 56.638356 
-L 197.046634 54.189347 
-L 198.413833 51.698868 
-L 199.781031 49.16692 
-L 201.14823 46.593502 
-L 202.515428 43.978615 
-L 203.882627 41.322258 
-L 205.249825 38.624431 
-L 206.617023 35.885135 
-L 207.984222 33.10437 
-L 209.35142 30.282135 
-L 210.718619 27.41843 
-L 212.085817 24.513256 
-L 213.453016 21.566613 
-L 214.820214 18.5785 
-L 216.187413 15.548917 
-L 217.554611 12.477865 
-" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #cf6f19; stroke-opacity: 0.9; stroke-linecap: round"/>
-   </g>
-   <g id="ftunegrown-line2d_27">
-    <path d="M 92.948174 84.442964 
-L 93.675202 85.276309 
-L 94.402229 86.097928 
-L 95.129256 86.90782 
-L 95.856284 87.705985 
-L 96.583311 88.492424 
-L 97.310338 89.267137 
-L 98.037366 90.030123 
-L 98.764393 90.781383 
-L 99.491421 91.520916 
-L 100.218448 92.248722 
-L 100.945475 92.964803 
-L 101.672503 93.669156 
-L 102.39953 94.361784 
-L 103.126557 95.042684 
-L 103.853585 95.711859 
-L 104.580612 96.369307 
-L 105.30764 97.015028 
-L 106.034667 97.649023 
-L 106.761694 98.271291 
-L 107.488722 98.881833 
-L 108.215749 99.480649 
-L 108.942776 100.067738 
-L 109.669804 100.643101 
-L 110.396831 101.206737 
-L 111.123859 101.758646 
-L 111.850886 102.298829 
-L 112.577913 102.827286 
-L 113.304941 103.344016 
-L 114.031968 103.84902 
-L 114.758995 104.342297 
-L 115.486023 104.823848 
-L 116.21305 105.293672 
-L 116.940078 105.75177 
-L 117.667105 106.198141 
-L 118.394132 106.632786 
-L 119.12116 107.055705 
-L 119.848187 107.466897 
-L 120.575214 107.866362 
-L 121.302242 108.254101 
-L 122.029269 108.630114 
-L 122.756297 108.9944 
-L 123.483324 109.346959 
-L 124.210351 109.687792 
-L 124.937379 110.016899 
-L 125.664406 110.334279 
-L 126.391433 110.639933 
-L 127.118461 110.93386 
-L 127.845488 111.216061 
-L 128.572516 111.486535 
-L 129.299543 111.745283 
-L 130.02657 111.992304 
-L 130.753598 112.227599 
-L 131.480625 112.451167 
-L 132.207652 112.663009 
-L 132.93468 112.863125 
-L 133.661707 113.051513 
-L 134.388735 113.228176 
-L 135.115762 113.393112 
-L 135.842789 113.546321 
-L 136.569817 113.687805 
-L 137.296844 113.817561 
-L 138.023871 113.935591 
-L 138.750899 114.041895 
-L 139.477926 114.136472 
-L 140.204954 114.219323 
-L 140.931981 114.290447 
-L 141.659008 114.349845 
-L 142.386036 114.397516 
-L 143.113063 114.433461 
-L 143.84009 114.457679 
-L 144.567118 114.470171 
-L 145.294145 114.470936 
-L 146.021173 114.459975 
-L 146.7482 114.437288 
-L 147.475227 114.402874 
-L 148.202255 114.356733 
-L 148.929282 114.298866 
-L 149.656309 114.229273 
-L 150.383337 114.147953 
-L 151.110364 114.054906 
-L 151.837392 113.950133 
-L 152.564419 113.833634 
-L 153.291446 113.705408 
-L 154.018474 113.565456 
-L 154.745501 113.413777 
-L 155.472528 113.250372 
-L 156.199556 113.07524 
-L 156.926583 112.888382 
-L 157.653611 112.689797 
-L 158.380638 112.479486 
-L 159.107665 112.257449 
-L 159.834693 112.023685 
-L 160.56172 111.778194 
-L 161.288747 111.520977 
-L 162.015775 111.252033 
-L 162.742802 110.971363 
-L 163.46983 110.678967 
-L 164.196857 110.374844 
-L 164.923884 110.058995 
-L 165.650912 109.731419 
-L 166.377939 109.392116 
-L 167.104966 109.041088 
-L 167.831994 108.678332 
-L 168.559021 108.303851 
-L 169.286049 107.917642 
-L 170.013076 107.519708 
-L 170.740103 107.110047 
-L 171.467131 106.688659 
-L 172.194158 106.255545 
-L 172.921185 105.810704 
-L 173.648213 105.354137 
-L 174.37524 104.885844 
-L 175.102268 104.405824 
-L 175.829295 103.914077 
-L 176.556322 103.410604 
-L 177.28335 102.895405 
-L 178.010377 102.368479 
-L 178.737404 101.829826 
-L 179.464432 101.279448 
-" clip-path="url(#ftunegrown-p89bd9c5578)" style="fill: none; stroke: #9a4400; stroke-opacity: 0.9; stroke-linecap: round"/>
-   </g>
-   <g id="ftunegrown-patch_3">
-    <path d="M 46.723164 142.92 
-L 46.723164 4.32 
-" style="fill: none; stroke: #c3c2b7; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
-   </g>
-   <g id="ftunegrown-patch_4">
-    <path d="M 46.723164 142.92 
-L 230.863164 142.92 
-" style="fill: none; stroke: #c3c2b7; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
-   </g>
-   <g id="ftunegrown-line2d_28">
-    <defs>
-     <path id="ftunegrown-m86267ab58a" d="M 0 3.25 
-C 0.86191 3.25 1.688635 2.907559 2.298097 2.298097 
-C 2.907559 1.688635 3.25 0.86191 3.25 0 
-C 3.25 -0.86191 2.907559 -1.688635 2.298097 -2.298097 
-C 1.688635 -2.907559 0.86191 -3.25 0 -3.25 
-C -0.86191 -3.25 -1.688635 -2.907559 -2.298097 -2.298097 
-C -2.907559 -1.688635 -3.25 -0.86191 -3.25 0 
-C -3.25 0.86191 -2.907559 1.688635 -2.298097 2.298097 
-C -1.688635 2.907559 -0.86191 3.25 0 3.25 
-z
-" style="stroke: #ffffff; stroke-width: 1.2"/>
-    </defs>
-    <g clip-path="url(#ftunegrown-p89bd9c5578)">
-     <use xlink:href="#ftunegrown-m86267ab58a" x="79.260563" y="121.643027" style="fill: #ff9b50; stroke: #ffffff; stroke-width: 1.2"/>
-     <use xlink:href="#ftunegrown-m86267ab58a" x="117.350742" y="110.708611" style="fill: #ff9b50; stroke: #ffffff; stroke-width: 1.2"/>
-    </g>
-   </g>
-   <g id="ftunegrown-line2d_29">
-    <defs>
-     <path id="ftunegrown-m13f93820e9" d="M 0 3.25 
-C 0.86191 3.25 1.688635 2.907559 2.298097 2.298097 
-C 2.907559 1.688635 3.25 0.86191 3.25 0 
-C 3.25 -0.86191 2.907559 -1.688635 2.298097 -2.298097 
-C 1.688635 -2.907559 0.86191 -3.25 0 -3.25 
-C -0.86191 -3.25 -1.688635 -2.907559 -2.298097 -2.298097 
-C -2.907559 -1.688635 -3.25 -0.86191 -3.25 0 
-C -3.25 0.86191 -2.907559 1.688635 -2.298097 2.298097 
-C -1.688635 2.907559 -0.86191 3.25 0 3.25 
-z
-" style="stroke: #ffffff; stroke-width: 1.2"/>
-    </defs>
-    <g clip-path="url(#ftunegrown-p89bd9c5578)">
-     <use xlink:href="#ftunegrown-m13f93820e9" x="79.260563" y="113.177189" style="fill: #cf6f19; stroke: #ffffff; stroke-width: 1.2"/>
-     <use xlink:href="#ftunegrown-m13f93820e9" x="117.350742" y="126.213081" style="fill: #cf6f19; stroke: #ffffff; stroke-width: 1.2"/>
-     <use xlink:href="#ftunegrown-m13f93820e9" x="155.061864" y="112.345589" style="fill: #cf6f19; stroke: #ffffff; stroke-width: 1.2"/>
-     <use xlink:href="#ftunegrown-m13f93820e9" x="193.152043" y="60.565378" style="fill: #cf6f19; stroke: #ffffff; stroke-width: 1.2"/>
-    </g>
-   </g>
-   <g id="ftunegrown-line2d_30">
-    <defs>
-     <path id="ftunegrown-m563bab33c9" d="M 0 3.25 
-C 0.86191 3.25 1.688635 2.907559 2.298097 2.298097 
-C 2.907559 1.688635 3.25 0.86191 3.25 0 
-C 3.25 -0.86191 2.907559 -1.688635 2.298097 -2.298097 
-C 1.688635 -2.907559 0.86191 -3.25 0 -3.25 
-C -0.86191 -3.25 -1.688635 -2.907559 -2.298097 -2.298097 
-C -2.907559 -1.688635 -3.25 -0.86191 -3.25 0 
-C -3.25 0.86191 -2.907559 1.688635 -2.298097 2.298097 
-C -1.688635 2.907559 -0.86191 3.25 0 3.25 
-z
-" style="stroke: #ffffff; stroke-width: 1.2"/>
-    </defs>
-    <g clip-path="url(#ftunegrown-p89bd9c5578)">
-     <use xlink:href="#ftunegrown-m563bab33c9" x="117.350742" y="106.389535" style="fill: #9a4400; stroke: #ffffff; stroke-width: 1.2"/>
-     <use xlink:href="#ftunegrown-m563bab33c9" x="155.061864" y="112.959924" style="fill: #9a4400; stroke: #ffffff; stroke-width: 1.2"/>
-    </g>
-   </g>
-   <g id="ftunegrown-legend_1">
-    <g id="ftunegrown-line2d_31">
-     <g>
-      <use xlink:href="#ftunegrown-m86267ab58a" x="61.923164" y="14.79875" style="fill: #ff9b50; stroke: #ffffff; stroke-width: 1.2"/>
-     </g>
-    </g>
-    <g id="ftunegrown-text_15">
-     <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="76.323164" y="17.59875" transform="rotate(-0 76.323164 17.59875)">batch 36</text>
-    </g>
-    <g id="ftunegrown-line2d_32">
-     <g>
-      <use xlink:href="#ftunegrown-m13f93820e9" x="61.923164" y="26.799375" style="fill: #cf6f19; stroke: #ffffff; stroke-width: 1.2"/>
-     </g>
-    </g>
-    <g id="ftunegrown-text_16">
-     <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="76.323164" y="29.599375" transform="rotate(-0 76.323164 29.599375)">batch 72</text>
-    </g>
-    <g id="ftunegrown-line2d_33">
-     <g>
-      <use xlink:href="#ftunegrown-m563bab33c9" x="61.923164" y="38.8" style="fill: #9a4400; stroke: #ffffff; stroke-width: 1.2"/>
-     </g>
-    </g>
-    <g id="ftunegrown-text_17">
-     <text style="font-size: 8px; font-family: 'Inter', '-apple-system', 'Helvetica Neue', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="76.323164" y="41.6" transform="rotate(-0 76.323164 41.6)">batch 144</text>
-    </g>
-   </g>
-  </g>
- </g>
- <defs>
-  <clipPath id="ftunegrown-p89bd9c5578">
-   <rect x="46.723164" y="4.32" width="184.14" height="138.6"/>
-  </clipPath>
- </defs>
-</svg>
-      </div></div>
-      <figcaption><strong>Figure 9.</strong> Final test loss against the LR multiplier, one colour per batch (light to dark: 36, 72, 144). Dots: runs; lines: the fitted surface. Both panels span 0.037 nats. Standard prefers small batches; Matryoshka barely depends on batch and wants a lower LR.</figcaption>
-    </figure>
-    <div class="table-wrap">
-<table>
-<tr><th>10 layers, TPP 100</th><th class="num">standard</th><th class="num">Matryoshka</th></tr>
-<tr><td>best LR at batch 72, $m$</td><td class="num">&times;1.088</td><td class="num">&times;0.697</td></tr>
-<tr><td>best LR grows as $B^q$, $q$</td><td class="num">0.483</td><td class="num">0.387</td></tr>
-<tr><td>best batch (sequences)</td><td class="num">45</td><td class="num">63</td></tr>
-<tr><td>best loss (fit)</td><td class="num">2.5494</td><td class="num">2.5160</td></tr>
-<tr><td>loss at batch 36 / 72 / 144 (fit, best LR)</td><td class="num">2.5501 / 2.5529 / 2.5704</td><td class="num">2.5176 / 2.5161 / 2.5196</td></tr>
-<tr><td>runs; fit rms</td><td class="num">7; 0.0008</td><td class="num">8; 0.0002</td></tr>
-</table>
-</div>
-
-    <h3>A.2 BoolQ</h3>
+    <h3>BoolQ</h3>
     <div class="table-wrap">
 <table>
 <tr><th>run</th><th class="num">BoolQ acc</th></tr>

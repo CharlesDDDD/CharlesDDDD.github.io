@@ -282,7 +282,7 @@
     <!-- Author byline goes here (same markup as blog/moe-balance.html: div.byline > div.authors + div.affils). -->
     <div class="abstract">
       <div class="abstract-label">Abstract</div>
-      <p>A scaling ladder trains one recipe at several sizes and fits a power law to predict larger models. In a standard ladder every rung starts from random weights. In a Matryoshka ladder every rung starts from the trained rung below, grown to the larger size without changing its output. Both ladders train every rung on the same number of tokens, so they cost the same. On mixture-of-experts models from 8 to 18 layers (79M to 876M active parameters), the grown rungs reach a lower loss at every size. Each is worth 1.22&ndash;1.29&times; its compute: about 20% of the compute is saved at every rung, with no sign of shrinking. Both ladders follow power laws with nearly the same slope. Our pre-registered forecasts missed at 18 layers, and we traced the miss to the test set: 37% of its tokens have copies in the training data, and larger rungs read and memorize more of them. On the clean part of the test set every forecast lands within 0.005. One question stays open: at 16 and 18 layers the grown models&rsquo; lower loss does not show up in downstream accuracy.</p>
+      <p>A scaling ladder trains one recipe at several sizes and fits a power law to predict larger models. In a standard ladder every rung starts from random weights. In a Matryoshka ladder every rung starts from the trained rung below, grown to the larger size without changing its output. Both ladders train every rung on the same number of tokens, so they cost the same. On mixture-of-experts models from 8 to 18 layers (79M to 876M active parameters), the grown rungs reach a lower loss at every size. Each is worth 1.22&ndash;1.29&times; its compute: about 20% of the compute is saved at every rung on clean test documents. Both ladders follow power laws with nearly the same slope. Our pre-registered forecasts missed at 18 layers, and we traced the miss to the test set: 37% of its tokens have copies in the training data, and larger rungs read and memorize more of them. On the clean part of the test set every forecast lands within 0.005. Two limits stay open: on text least like the training data the advantage fades with size, and on HellaSwag the 18-layer grown model loses its gain.</p>
     </div>
   </div>
 
@@ -9640,7 +9640,7 @@ L 173.266914 38.8
 </table>
 </div>
     <p class="where">Final loss on the clean test documents, mean over seeds at 8&ndash;12L. Seed noise is about 0.002 per run. $M$ is read off the standard law fitted to all six clean rungs.</p>
-    <p>The Matryoshka rung is lower at every size, by 0.021 to 0.031. The standard ladder would need 1.22&ndash;1.29&times; the compute to match it: about 20% of the compute is saved at every rung, and the saving does not shrink with size (20% at 18 layers).</p>
+    <p>The Matryoshka rung is lower at every size, by 0.021 to 0.031. The standard ladder would need 1.22&ndash;1.29&times; the compute to match it: about 20% of the compute is saved at every rung on the clean test set (20% at 18 layers). Section 4.5 shows where this saving lives.</p>
 
     <h3 id="laws">4.3 Both ladders predict ahead, once the test set is clean</h3>
 
@@ -11224,7 +11224,20 @@ z
     <p class="where">Gain = standard minus Matryoshka loss at the same rung. Seen documents: test documents whose copy the rung trained on.</p>
     <p>On clean documents the gain holds at 0.021&ndash;0.024 from 12L to 18L. The extra gain on seen documents grows with every rung: memorization of the copies that replay re-reads.</p>
 
-    <h3 id="downstream">4.5 Downstream tasks</h3>
+    <h3 id="newtext">4.5 On text unlike the training data, the gain fades</h3>
+
+    <p>Clean documents still share some 13-grams with the training data (common phrasing, quotes, encyclopedic text). Splitting them by that overlap shows where the gain lives:</p>
+    <div class="table-wrap">
+<table>
+<tr><th>compute multiplier $M$</th><th class="num">10L</th><th class="num">12L</th><th class="num">14L</th><th class="num">16L</th><th class="num">18L</th></tr>
+<tr><td>documents sharing at most 5% of their 13-grams with training (43% of clean tokens)</td><td class="num">1.27&times;</td><td class="num">1.17&times;</td><td class="num">1.10&times;</td><td class="num">1.04&times;</td><td class="num">0.96&times;</td></tr>
+<tr><td>documents sharing more</td><td class="num">1.3&times;</td><td class="num">1.3&times;</td><td class="num">1.3&times;</td><td class="num">1.3&times;</td><td class="num">1.4&times;</td></tr>
+</table>
+</div>
+    <p class="where">Seed spread about &plusmn;0.02&ndash;0.03 on the first row.</p>
+    <p>On text that looks least like the training data, the Matryoshka advantage shrinks rung by rung and is gone at 18 layers. The flat 20% saving of Section 4.2 comes from text that resembles the training data. Whether that is memorization or just a kind of text is still open. This is the main limit of the current recipe; we are testing why it happens (for example, a grown run re-reads its donor's data first and meets new data only late, at low learning rate).</p>
+
+    <h3 id="downstream">4.6 Downstream tasks</h3>
 
     <p>Zero-shot, with the prompts and scoring of lm-eval-harness. Besides accuracy we report a <strong>soft metric</strong> that moves even near chance: the log-probability share of the correct choice (closer to 0 is better).</p>
     <div class="table-wrap">
@@ -11244,7 +11257,18 @@ z
 </table>
 </div>
     <p class="where">Accuracies in %, seed means at 8&ndash;12L. Standard errors per task: 0.5 to 1.4 points. Test loss here is the full test set.</p>
-    <p>Across the standard ladder the 6-task mean tracks loss closely, about 0.26 points per 0.01 nats, and the 18L standard lands on that line (70.1 vs 70.0). The Matryoshka rung follows it at 10&ndash;14 layers (+0.9, +0.9, +0.6 points ahead, as its loss predicts). At 16 and 18 layers it does not: its clean loss is still 0.022 lower, worth about +0.6 points, but the two ladders tie (68.2 vs 68.2 at 16L, 70.1 vs 70.1 at 18L). Each rung alone is about one standard deviation, but two in a row is a pattern we take seriously, and we are investigating it. We leave out LAMBADA, whose blank lines never occur in FineWeb-Edu, and BoolQ, where every model is below always answering &ldquo;yes&rdquo; (appendix).</p>
+    <p>The Matryoshka rung is ahead on the 6-task mean at 10&ndash;14 layers (+0.9, +0.9, +0.6 points) and ties at 16 and 18 layers. Accuracy on these tasks is noisy at this scale: one run's 6-task mean moves by about 0.4 points between seeds, while the expected Matryoshka advantage is about 0.6. So we also read the continuous scores: the log-probability of the gold answer (bits per byte) and the soft score.</p>
+    <p>Only HellaSwag is precise enough to compare the two ladders rung by rung: one rung of model size moves its scores by 17&ndash;25 seed standard deviations, against 2&ndash;6 for the other tasks. On HellaSwag, the share of the loss-predicted gain that the Matryoshka rung actually gets:</p>
+    <div class="table-wrap">
+<table>
+<tr><th>HellaSwag metric</th><th class="num">10L</th><th class="num">12L</th><th class="num">14L</th><th class="num">16L</th><th class="num">18L</th></tr>
+<tr><td>bits per byte of the gold ending</td><td class="num">1.02</td><td class="num">0.94</td><td class="num">0.97</td><td class="num">0.80</td><td class="num">-0.23</td></tr>
+<tr><td>soft score</td><td class="num">0.76</td><td class="num">0.75</td><td class="num">0.73</td><td class="num">0.62</td><td class="num">0.09</td></tr>
+<tr><td>accuracy</td><td class="num">0.80</td><td class="num">0.67</td><td class="num">0.62</td><td class="num">0.73</td><td class="num">-0.06</td></tr>
+</table>
+</div>
+    <p class="where">1 = the full gain its clean-loss advantage predicts (from the standard ladder's own trend); 0 = no gain.</p>
+    <p>Through 16 layers the Matryoshka rung gets about its full gain. At 18 layers it gets none, about 3.5 standard deviations below the full gain on the continuous scores. That comes from a single pair of runs, so it needs a replicate. The other tasks cannot tell either way. We leave out LAMBADA, whose blank lines never occur in FineWeb-Edu, and BoolQ, where every model is below always answering &ldquo;yes&rdquo; (appendix).</p>
 
         <h2 id="more"><span class="num">5</span>Earlier experiments</h2>
 
@@ -16443,7 +16467,8 @@ L 168.639414 93.482125
       <li><strong>Contamination.</strong> The pre-registered test set was not decontaminated; the clean results are post hoc. Future ladders should fix a decontaminated held-out set in advance.</li>
       <li><strong>Few rungs.</strong> 6 standard and 5 Matryoshka rungs, so the floor $E$ is still not identified.</li>
       <li><strong>Seeds.</strong> Two per ladder at 8&ndash;12L; one from 14L on.</li>
-      <li><strong>Downstream.</strong> At 16 and 18 layers the grown models&rsquo; lower loss does not show up in downstream accuracy. Next: check the benchmarks for contamination, a Matryoshka ladder that reads new data after growing instead of replaying, and more tasks and seeds.</li>
+      <li><strong>New text.</strong> The Matryoshka gain fades on text unlike the training data (Section 4.5).</li>
+      <li><strong>Downstream.</strong> At this scale only HellaSwag separates the ladders; its gain vanishes at 18 layers in our single pair of runs. A replicate of the 16 &rarr; 18 hop would settle it.</li>
     </ul>
 
         <h2 id="appendix"><span class="num">A</span>Appendix</h2>

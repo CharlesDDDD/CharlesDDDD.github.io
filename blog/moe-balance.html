@@ -362,7 +362,7 @@
         <h4>LBL &middot; auxiliary loss</h4>
         <div class="src">GShard / Switch; global-batch form as in Qwen</div>
         <div class="eqn">$$\mathcal{L}_{\text{bal}} = \alpha E \sum_e \phi_e P_e$$</div>
-        <p>where $\phi_e = n_e / (kN)$ is expert $e$'s share of slots, $P_e = \frac{1}{N}\sum_t p_{t,e}$ its mean router probability ($p_t \in \mathbb{R}^E$: softmax of $l_t$), and $\alpha = 8\times10^{-3}$, counted over the global batch. Our LBL run uses a softmax router, as Qwen does.</p>
+        <p>where $\phi_e = n_e / (kN)$ is expert $e$'s share of slots, $P_e = \frac{1}{N}\sum_t p_{t,e}$ its mean router probability ($p_t \in \mathbb{R}^E$: softmax of $l_t$), and $\alpha = 8\times10^{-3}$, counted over the global batch (our code divides this global loss by the data-parallel size of 6, so the effective coefficient is $1.33\times10^{-3}$). Our first LBL run uses a softmax router, as Qwen does; a second uses the sigmoid router of the other runs.</p>
         <span class="acts">acts on: router and its input (gradient)</span>
       </div>
       <div class="card">
@@ -1528,7 +1528,7 @@ z
     </figure>
 
     <p>In the second half of training, layer 1's MaxVio is 22&times; that of the next-worst layer with bias, 8&times; with QB, 4.8&times; with the k-th bar, and 1.4&times; with no balancer. The pattern is a threshold, not a trend: the one layer with $m \approx 0.8$ breaks, and among layers 2&ndash;8 balance hardly depends on $m$. We also looked for a gradual link and found no consistent one: not across layers 2&ndash;8, not within a layer over training, and not from step to step.</p>
-    <p><strong>LBL runs the other way.</strong> Layer 1 is its best layer (MaxVio 0.90), and MaxVio grows toward the deep layers, where $m$ is smallest (2.66 in layer 8). Its gradient keeps layer 1's router off the shared direction ($a = 1.7$ below), so layer 1's large $m$ does no harm there. But its imbalance in layers 2&ndash;8 does not follow the representation either: $m$ falls with depth while MaxVio rises, and the head-start ratio introduced below falls too (from 1.13 in layer 2 to 0.49 in layer 8). We have not found its source, and since this run also changes the router to softmax, we cannot tell the two changes apart.</p>
+    <p><strong>LBL runs the other way.</strong> Its gradient keeps layer 1's router off the shared direction ($a = 1.7$ below), so layer 1 never takes over, with a softmax or a sigmoid router. Layer 1 is not its most even layer, though: with the sigmoid router its MaxVio is 1.58, between QB (0.46) and the bias rule (4.81). The softmax run's 0.90 is mostly a number-format effect: 57% of its layer-1 tokens have exactly equal bf16 scores at the top-8 cut, the expert index breaks the tie, and with fp32 scores its MaxVio is 4.18. Its layers 2&ndash;8 keep fixed busy and idle experts, and MaxVio grows with depth while $m$ falls. That imbalance is LBL's own (sigmoid router: 1.97, softmax: 1.76); Section 4 explains where it comes from.</p>
 
     <h3>Same weights, only the mean changed</h3>
     <p>Figure 1 compares layers; it does not show cause. To test cause, keep the router weights fixed and change only what they read. Layer 1 at the end of training, with the bias taken away and each token sent to its 8 highest logits:</p>
@@ -3097,7 +3097,7 @@ L 86.61 80.78
     <ul>
       <li><strong>The representation factor is the same everywhere</strong> (4.7&ndash;5.1; 3.1 with no balancer). No balancer changes what the router is given.</li>
       <li><strong>Bias and QB only move $b$.</strong> They never touch the router, so the language-model loss is free to turn it toward $\mu$ (with no balancer it does so too: $a = 30$). The bias rule, a fixed step of $10^{-3}$, falls behind: $\rho = 7$, MaxVio 11. QB re-solves $b$ every step and keeps up better, but the head starts are still 2.4&ndash;2.7&times; the token part.</li>
-      <li><strong>LBL is the only balancer with a gradient into the router</strong>, and it keeps layer 1's router off $\mu$ ($a = 1.7$, $\rho = 1.2$). Its layer 1 is balanced, but its layers 2&ndash;8 are the worst of any balancer (MaxVio 1.83 vs 0.16 for QB), with fixed hot and cold experts.</li>
+      <li><strong>LBL is the only balancer with a gradient into the router</strong>, and it keeps layer 1's router off $\mu$ ($a = 1.7$, $\rho = 1.2$). Its layer 1 never takes over, but its layers 2&ndash;8 are the worst of any balancer (MaxVio 1.83 vs 0.16 for QB), with fixed hot and cold experts.</li>
       <li><strong>Below layer 1, bias and QB need no help</strong>, because both factors are small there. The representation factor falls from 1.7 in layer 2 to 0.11 in layer 8, and the router reads $\mu$ no more than a random direction ($a = 0.7$&ndash;$1.3$ in layers 2&ndash;8 of the bias and QB runs). So $\rho = 0.3$&ndash;$0.7$: each token's own signal is larger than the head starts.</li>
     </ul>
     <p>So the balancers do not differ in the problem they face, only in where they leave it. In every run the problem starts in the representation.</p>
@@ -28148,6 +28148,25 @@ L 343.3025 391.63334
       <h3>Who owns the constant decides</h3>
       <p>The mean gives every expert a fixed logit offset. When the balancer does not train the router (the bias rule, QB), the language-model loss sets that offset and the balancer has to fight it. Centering removes the fight, and this is the recipe of five of the seven open models. When the balancer trains the router (an auxiliary loss), the router turns the offset into its own balancing bias, and centering is not needed. The auxiliary loss pays elsewhere: in our runs its deep layers keep fixed busy and idle experts.</p>
     </div>
+
+
+    <h3>In our runs: the auxiliary loss owns the constant</h3>
+    <p>We trained global-batch LBL with the same sigmoid router as the other runs, at the default strength (effective $1.33\times10^{-3}$) and at Qwen's per-GPU strength (effective $8\times10^{-3}$). This is analysis, not a proposed method.</p>
+    <div class="table-wrap">
+      <table>
+        <tr><th>run</th><th>layer-1 takeover</th><th class="num">layer-1 MaxVio</th><th class="num">layers 2&ndash;8 MaxVio</th><th class="num">val loss</th></tr>
+        <tr><td>bias rule</td><td>from step 1780</td><td class="num">4.81</td><td class="num">0.11</td><td class="num">2.6659</td></tr>
+        <tr><td>QB, k-th bar</td><td>none</td><td class="num">0.46</td><td class="num">0.04</td><td class="num">2.6668</td></tr>
+        <tr><td>LBL, sigmoid router</td><td>none</td><td class="num">1.58</td><td class="num">1.97</td><td class="num">2.6664</td></tr>
+        <tr><td>LBL, 6&times; stronger</td><td>none</td><td class="num">0.27</td><td class="num">0.64</td><td class="num">2.6709</td></tr>
+      </table>
+    </div>
+    <p class="where">MaxVio from 10-step-summed loads, median over steps 1001&ndash;4500; layers 2&ndash;8: geometric mean of the seven layers; one seed per run.</p>
+    <ul>
+      <li><strong>Why no centering.</strong> The LBL gradient on expert $e$'s router row is its inputs averaged with weights set by $e$'s load, so in layer 1, where the input is mostly $\mu$, 99.9% of it points along $\mu$: it lowers $w_e^\top\mu$ for busy experts and raises it for idle ones. The balancer itself sets the constant. The bias rule never touches $W$: the busiest expert's head start drifts 0.005&ndash;0.006 logit per step while the bias moves $10^{-3}$, and the expert takes over. Adding layer-1 centering to LBL changes neither the loss (within 0.001) nor the deeper layers.</li>
+      <li><strong>What it pays.</strong> In layers 2&ndash;8 the LM loss keeps pulling the busy experts up, and LBL pushes back in proportion to the overload, with no memory of past overload. The two settle at a fixed imbalance, with the same busy experts for the whole run. It is a stand-off, not a limit: with the LM loss removed, LBL alone evens these layers out within a few dozen steps. A 6&times; stronger LBL cuts the deep imbalance to a third, but it costs about 0.005 in loss and is still 6&times; the bias rule's. The bias rule and QB act on the counts themselves, so they keep correcting until the load is even.</li>
+      <li><strong>LBL cannot stand in for centering next to a bias.</strong> With the bias rule plus LBL in layer 1 only, layer 1 still takes over in 29% of steps 1501&ndash;3000 at 256 experts and 74% at 768 (centering: none at either), and at 768 experts the loss is 0.004 worse than with centering. LBL balances the loads without the bias, the bias balances the actual ones, and the two disagree at the top-8 cut, where 40% of layer-1 tokens sit within one bias step. With QB, layer-1 LBL helps but whitening does better (late layer-1 MaxVio 0.43 vs 0.09).</li>
+    </ul>
 
     <!-- ======================================================================= -->
     <h2 id="limits">Limits and next steps</h2>

@@ -11297,6 +11297,7 @@ z
 <tr><td>copy + quieter old layers</td><td>old layers' writes scaled down (root &times;0.82, 10L-born &times;0.91)</td><td>no</td><td class="num">0.049 c</td></tr>
 <tr><td>copy + shrink-and-perturb (small)</td><td>every inherited matrix turned 3&deg; toward a fresh init</td><td>no</td><td class="num">0.017 g</td></tr>
 <tr><td>copy + shrink-and-perturb (large)</td><td>every inherited matrix turned 6&deg; toward a fresh init</td><td>no</td><td class="num">0.085 g</td></tr>
+<tr><td>copy + shrink-and-perturb (larger)</td><td>every inherited matrix turned 9&deg; toward a fresh init</td><td>no</td><td class="num">0.28 g</td></tr>
 <tr><td>copy + LR &times;1.41</td><td>the whole run at 1.41&times; the grown LR rule</td><td>yes</td><td class="num">0</td></tr>
 <tr><td>copy + dropout 0.05</td><td>hidden dropout 0.05</td><td>yes</td><td class="num">0</td></tr>
 <tr><td>copy + goldfish loss on replayed data</td><td>on data the donor already read, 1 token in 4 (by a hash of the 13 before it) is left out of the loss</td><td>yes</td><td class="num">0</td></tr>
@@ -11325,7 +11326,8 @@ z
 <tr><td>copy + paired new heads</td><td class="num">2.6545</td><td class="num">2.7192</td><td class="num">2.6049</td><td class="num">2.4162</td><td class="num">-0.2</td><td class="num">+1.6</td></tr>
 <tr><td>copy + quieter old layers</td><td class="num">2.6543</td><td class="num">2.7194</td><td class="num">2.6044</td><td class="num">2.4149</td><td class="num">0.0</td><td class="num">+0.4</td></tr>
 <tr><td>copy + shrink-and-perturb (small)</td><td class="num">2.6540</td><td class="num">2.7184</td><td class="num">2.6046</td><td class="num">2.4143</td><td class="num">-1.0</td><td class="num">-0.2</td></tr>
-<tr><td>copy + shrink-and-perturb (large)</td><td class="num">pending</td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td>copy + shrink-and-perturb (large)</td><td class="num">2.6540</td><td class="num">2.7181</td><td class="num">2.6048</td><td class="num">2.4135</td><td class="num">-1.3</td><td class="num">-1.0</td></tr>
+<tr><td>copy + shrink-and-perturb (larger)</td><td class="num">pending</td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
 <tr><td>copy + LR &times;1.41</td><td class="num">pending</td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
 <tr><td>copy + dropout 0.05</td><td class="num">pending</td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
 <tr><td>copy + goldfish loss on replayed data</td><td class="num">pending</td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
@@ -11338,7 +11340,7 @@ z
 <tr><td>copy inputs (1 seed)</td><td class="num">2.5497</td><td class="num">2.6238</td><td class="num">2.4929</td><td class="num">&mdash;</td><td class="num">0</td><td class="num">0</td></tr>
 <tr><td>copy + shrink-and-perturb (small)</td><td class="num">2.5498</td><td class="num">2.6241</td><td class="num">2.4928</td><td class="num">2.3121</td><td class="num">+0.3</td><td class="num">&mdash;</td></tr>
 <tr class="band"><td colspan="7">24% of its own 28,547-step run; different schedule, compare at the end</td></tr>
-<tr><td>copy + standard LR and batch rule</td><td class="num">pending</td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td>copy + standard LR and batch rule</td><td class="num">2.7612</td><td class="num">2.8157</td><td class="num">2.7194</td><td class="num">2.5188</td><td class="num">&mdash;</td><td class="num">&mdash;</td></tr>
 </table>
 </div>
     <p class="where">Seed spread between the two copy runs at 24%: 0.0002 (clean), 0.0005 (new text), 0.0017 (FineWeb 2025). &ldquo;Pending&rdquo; rows are filled in as the screens finish.</p>

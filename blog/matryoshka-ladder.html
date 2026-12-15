@@ -297,8 +297,9 @@
         <li><span class="n">2</span><a href="#matryoshka">The Matryoshka ladder</a></li>
         <li><span class="n">3</span><a href="#setup">Experimental setup</a></li>
         <li><span class="n">4</span><a href="#results">Results</a></li>
-        <li><span class="n">5</span><a href="#more">Earlier experiments</a></li>
-        <li><span class="n">6</span><a href="#limits">Limits and next steps</a></li>
+        <li><span class="n">5</span><a href="#fix">Trying to remove the fade: growth operators</a></li>
+        <li><span class="n">6</span><a href="#more">Earlier experiments</a></li>
+        <li><span class="n">7</span><a href="#limits">Limits and next steps</a></li>
         <li><span class="n">A</span><a href="#appendix">Appendix</a></li>
       </ol>
     </nav>
@@ -11270,11 +11271,119 @@ z
     <p class="where">1 = the full gain its clean-loss advantage predicts (from the standard ladder's own trend); 0 = no gain.</p>
     <p>Through 16 layers the Matryoshka rung gets about its full gain. At 18 layers it gets none, about 3.5 standard deviations below the full gain on the continuous scores. That comes from a single pair of runs, so it needs a replicate. The other tasks cannot tell either way. We leave out LAMBADA, whose blank lines never occur in FineWeb-Edu, and BoolQ, where every model is below always answering &ldquo;yes&rdquo; (appendix).</p>
 
-        <h2 id="more"><span class="num">5</span>Earlier experiments</h2>
+        <h2 id="fix"><span class="num">5</span>Trying to remove the fade: growth operators</h2>
+
+    <p>Section 4.5 showed the Matryoshka gain shrinking on new text. Is that inherent to growth, or to the way we grow? We test one hop: the trained 10L Matryoshka rung grown into 12 layers. Each run differs from the others in one growth operator or one training knob; everything else (data, seed, donor) is the same.</p>
+    <p>To test many operators, a <strong>screen</strong> runs only the first 24% of the 12L run (4,000 of 16,652 steps). For operators we also ran to the end, the 24% read matched the final one (copy: &minus;2.9 mnat on new text at 24%, &minus;3.0 at the end). All numbers below are absolute losses (nats per token) on four sets:</p>
+    <ul>
+      <li><strong>clean test:</strong> test documents with no copy in the training data;</li>
+      <li><strong>new text:</strong> clean documents sharing at most 5% of their 13-grams with training;</li>
+      <li><strong>familiar text:</strong> the other clean documents;</li>
+      <li><strong>FineWeb-Edu 2025:</strong> 25M tokens from the 2025 FineWeb-Edu crawl, newer than our training data and decontaminated against it (13-gram overlap at most 5%).</li>
+    </ul>
+
+    <h3 id="ops">5.1 The operators</h3>
+    <div class="table-wrap">
+<table class="wide">
+<tr><th>operator</th><th>what changes at growth</th><th>same function at step 0</th><th class="num">step-0 loss rise</th></tr>
+<tr><td>original</td><td>new top layers output zero (opposite-sign pairs, fresh input weights); new width starts at zero</td><td>yes</td><td class="num">0.0001 g</td></tr>
+<tr><td>copy inputs</td><td>new layers copy the input side of the trained layer 4 below; outputs still cancel</td><td>yes</td><td class="num">0.0001 g</td></tr>
+<tr><td>noise on new parts (original + &epsilon; 0.05)</td><td>forced zeros become 0.05 &times; fresh init</td><td>no</td><td class="num">0.009 g</td></tr>
+<tr><td>interleaved replay (original)</td><td>the donor's data is spread evenly through the run instead of coming first</td><td>yes</td><td class="num">0</td></tr>
+<tr><td>copy + new layers' LR &times;2</td><td>the two new layers train at twice the LR</td><td>yes</td><td class="num">0</td></tr>
+<tr><td>copy + width fill</td><td>new hidden dims get fresh content in every layer; old weights stop reading them at first</td><td>no</td><td class="num">0.009 c</td></tr>
+<tr><td>copy + width fill + new parts first</td><td>as width fill; for 150 steps only the new parts train</td><td>no</td><td class="num">0.009 c</td></tr>
+<tr><td>copy + paired new heads</td><td>new heads in old layers come in cancelling pairs, so they learn from step 1</td><td>yes</td><td class="num">0.0004 c</td></tr>
+<tr><td>copy + quieter old layers</td><td>old layers' writes scaled down (root &times;0.82, 10L-born &times;0.91)</td><td>no</td><td class="num">0.049 c</td></tr>
+<tr><td>copy + shrink-and-perturb (small)</td><td>every inherited matrix turned 3&deg; toward a fresh init</td><td>no</td><td class="num">0.017 g</td></tr>
+<tr><td>copy + shrink-and-perturb (large)</td><td>every inherited matrix turned 6&deg; toward a fresh init</td><td>no</td><td class="num">0.085 g</td></tr>
+<tr><td>copy + shrink-and-perturb (larger)</td><td>every inherited matrix turned 9&deg; toward a fresh init</td><td>no</td><td class="num">0.28 g</td></tr>
+<tr><td>copy + LR &times;1.41 <small>(higher LR keeps mid-run loss high; judge at the end)</small></td><td>the whole run at 1.41&times; the grown LR rule</td><td>yes</td><td class="num">0</td></tr>
+<tr><td>copy + dropout 0.05</td><td>hidden dropout 0.05</td><td>yes</td><td class="num">0</td></tr>
+<tr><td>copy + goldfish loss on replayed data</td><td>on data the donor already read, 1 token in 4 (by a hash of the 13 before it) is left out of the loss</td><td>yes</td><td class="num">0</td></tr>
+<tr><td>stack the middle (MIDAS-style)</td><td>new layers are full copies of the donor's middle layers of the same type</td><td>no</td><td class="num">0.20 c</td></tr>
+<tr><td>stack (G_stack-style)</td><td>new layers are full copies of the trained layer 4 below</td><td>no</td><td class="num">0.21 c</td></tr>
+<tr><td>copy + cloned heads</td><td>new heads copy the strongest old head of their group; outputs split 0.7 / 0.3</td><td>yes</td><td class="num">0.0007 c</td></tr>
+<tr><td>copy + router turned 30&deg;</td><td>old routers turned toward a fresh init</td><td>no</td><td class="num">0.031 c</td></tr>
+<tr><td>copy + 15% expert neurons re-initialized</td><td>Drop-Upcycling-style partial re-init of every expert</td><td>no</td><td class="num">0.12 c</td></tr>
+<tr><td>copy + standard LR and batch rule</td><td>the grown rung trains with the standard ladder's batch (56) and LR rule</td><td>yes</td><td class="num">0</td></tr>
+</table>
+</div>
+    <p class="where">Step-0 loss rise: the loss of the grown model before any training, minus the donor's. g = measured on GPU over 384 test sequences; c = on CPU over 24 documents. Operators whose function changes at step 0 were allowed a rise of up to 0.30 nats. Stacking starts 0.21 nats worse than its donor and is still ahead by step 4,000.</p>
+
+    <h3 id="screens">5.2 Screens</h3>
+    <div class="table-wrap">
+<table class="wide">
+<tr><th>operator</th><th class="num">clean test</th><th class="num">new text</th><th class="num">familiar text</th><th class="num">FineWeb-Edu 2025</th><th class="num">&Delta; new text<br><small>vs copy, mnat</small></th><th class="num">&Delta; FineWeb 2025<br><small>vs copy, mnat</small></th></tr>
+<tr class="band"><td colspan="7">same schedule as copy: read at 24% of the run (step 4000 of 16,652)</td></tr>
+<tr><td>original</td><td class="num">2.6577</td><td class="num">2.7225</td><td class="num">2.6080</td><td class="num">&mdash;</td><td class="num">+3.1</td><td class="num">&mdash;</td></tr>
+<tr><td>copy inputs (mean of 2 seeds)</td><td class="num">2.6544</td><td class="num">2.7194</td><td class="num">2.6044</td><td class="num">2.4146</td><td class="num">0</td><td class="num">0</td></tr>
+<tr><td>noise on new parts (original + &epsilon; 0.05)</td><td class="num">2.6574</td><td class="num">2.7222</td><td class="num">2.6077</td><td class="num">&mdash;</td><td class="num">+2.8</td><td class="num">&mdash;</td></tr>
+<tr><td>interleaved replay (original)</td><td class="num">2.6546</td><td class="num">2.7204</td><td class="num">2.6041</td><td class="num">&mdash;</td><td class="num">+1.0</td><td class="num">&mdash;</td></tr>
+<tr><td>copy + new layers' LR &times;2</td><td class="num">2.6612</td><td class="num">2.7248</td><td class="num">2.6123</td><td class="num">2.4211</td><td class="num">+5.5</td><td class="num">+6.5</td></tr>
+<tr><td>copy + width fill</td><td class="num">2.6545</td><td class="num">2.7198</td><td class="num">2.6043</td><td class="num">2.4142</td><td class="num">+0.4</td><td class="num">-0.3</td></tr>
+<tr><td>copy + width fill + new parts first</td><td class="num">2.6555</td><td class="num">2.7201</td><td class="num">2.6059</td><td class="num">2.4162</td><td class="num">+0.8</td><td class="num">+1.7</td></tr>
+<tr><td>copy + paired new heads</td><td class="num">2.6545</td><td class="num">2.7192</td><td class="num">2.6049</td><td class="num">2.4162</td><td class="num">-0.2</td><td class="num">+1.6</td></tr>
+<tr><td>copy + quieter old layers</td><td class="num">2.6543</td><td class="num">2.7194</td><td class="num">2.6044</td><td class="num">2.4149</td><td class="num">0.0</td><td class="num">+0.4</td></tr>
+<tr><td>copy + shrink-and-perturb (small)</td><td class="num">2.6540</td><td class="num">2.7184</td><td class="num">2.6046</td><td class="num">2.4143</td><td class="num">-1.0</td><td class="num">-0.2</td></tr>
+<tr><td>copy + shrink-and-perturb (large)</td><td class="num">2.6540</td><td class="num">2.7181</td><td class="num">2.6048</td><td class="num">2.4135</td><td class="num">-1.3</td><td class="num">-1.0</td></tr>
+<tr><td>copy + shrink-and-perturb (larger)</td><td class="num">2.6540</td><td class="num">2.7183</td><td class="num">2.6047</td><td class="num">2.4145</td><td class="num">-1.1</td><td class="num">-0.1</td></tr>
+<tr><td>copy + LR &times;1.41 <small>(higher LR keeps mid-run loss high; judge at the end)</small></td><td class="num">2.7298</td><td class="num">2.7871</td><td class="num">2.6858</td><td class="num">2.4886</td><td class="num">+67.7</td><td class="num">+74.1</td></tr>
+<tr><td>copy + dropout 0.05</td><td class="num">2.6539</td><td class="num">2.7174</td><td class="num">2.6052</td><td class="num">2.4137</td><td class="num">-2.0</td><td class="num">-0.9</td></tr>
+<tr><td>copy + goldfish loss on replayed data</td><td class="num">2.6911</td><td class="num">2.7503</td><td class="num">2.6457</td><td class="num">2.4498</td><td class="num">+30.9</td><td class="num">+35.3</td></tr>
+<tr><td>stack the middle (MIDAS-style)</td><td class="num">2.6550</td><td class="num">2.7193</td><td class="num">2.6057</td><td class="num">2.4155</td><td class="num">-0.1</td><td class="num">+1.0</td></tr>
+<tr><td>stack (G_stack-style)</td><td class="num">2.6435</td><td class="num">2.7082</td><td class="num">2.5939</td><td class="num">2.4043</td><td class="num">-11.2</td><td class="num">-10.3</td></tr>
+<tr><td>copy + cloned heads</td><td class="num">2.6510</td><td class="num">2.7157</td><td class="num">2.6013</td><td class="num">2.4105</td><td class="num">-3.7</td><td class="num">-4.1</td></tr>
+<tr><td>copy + router turned 30&deg;</td><td class="num">2.6549</td><td class="num">2.7192</td><td class="num">2.6055</td><td class="num">2.4157</td><td class="num">-0.2</td><td class="num">+1.1</td></tr>
+<tr><td>copy + 15% expert neurons re-initialized</td><td class="num">2.6583</td><td class="num">2.7227</td><td class="num">2.6089</td><td class="num">2.4177</td><td class="num">+3.3</td><td class="num">+3.2</td></tr>
+<tr class="band"><td colspan="7">read at 48% (step 8000): arms that looked promising or in-between at 24%</td></tr>
+<tr><td>copy inputs (1 seed)</td><td class="num">2.5497</td><td class="num">2.6238</td><td class="num">2.4929</td><td class="num">&mdash;</td><td class="num">0</td><td class="num">&mdash;</td></tr>
+<tr><td>original</td><td class="num">2.5530</td><td class="num">2.6272</td><td class="num">2.4961</td><td class="num">&mdash;</td><td class="num">+3.4</td><td class="num">&mdash;</td></tr>
+<tr><td>noise on new parts (original + &epsilon; 0.05)</td><td class="num">2.5527</td><td class="num">2.6270</td><td class="num">2.4957</td><td class="num">&mdash;</td><td class="num">+3.2</td><td class="num">&mdash;</td></tr>
+<tr><td>interleaved replay (original)</td><td class="num">2.5526</td><td class="num">2.6266</td><td class="num">2.4958</td><td class="num">&mdash;</td><td class="num">+2.8</td><td class="num">&mdash;</td></tr>
+<tr><td>copy + shrink-and-perturb (small)</td><td class="num">2.5498</td><td class="num">2.6241</td><td class="num">2.4928</td><td class="num">2.3121</td><td class="num">+0.3</td><td class="num">&mdash;</td></tr>
+<tr><td>copy + shrink-and-perturb (large)</td><td class="num">2.5493</td><td class="num">2.6237</td><td class="num">2.4922</td><td class="num">2.3116</td><td class="num">-0.1</td><td class="num">&mdash;</td></tr>
+<tr><td>copy + LR &times;1.41 <small>(higher LR keeps mid-run loss high; judge at the end)</small></td><td class="num">2.6025</td><td class="num">2.6697</td><td class="num">2.5508</td><td class="num">2.3612</td><td class="num">+45.9</td><td class="num">&mdash;</td></tr>
+<tr><td>copy + dropout 0.05</td><td class="num">2.5531</td><td class="num">2.6262</td><td class="num">2.4969</td><td class="num">2.3146</td><td class="num">+2.4</td><td class="num">&mdash;</td></tr>
+<tr><td>copy + goldfish loss on replayed data</td><td class="num">2.5847</td><td class="num">2.6529</td><td class="num">2.5323</td><td class="num">2.3425</td><td class="num">+29.1</td><td class="num">&mdash;</td></tr>
+<tr><td>stack (G_stack-style)</td><td class="num">2.5390</td><td class="num">2.6136</td><td class="num">2.4818</td><td class="num">2.2997</td><td class="num">-10.3</td><td class="num">&mdash;</td></tr>
+<tr><td>copy + cloned heads</td><td class="num">2.5473</td><td class="num">2.6220</td><td class="num">2.4900</td><td class="num">2.3088</td><td class="num">-1.8</td><td class="num">&mdash;</td></tr>
+<tr class="band"><td colspan="7">longer schedule (28,547 steps), read at 24% and 48% of its own run; not comparable step-for-step, compare at the end</td></tr>
+<tr><td>copy + standard LR and batch rule (24%)</td><td class="num">2.7612</td><td class="num">2.8157</td><td class="num">2.7194</td><td class="num">2.5188</td><td class="num">&mdash;</td><td class="num">&mdash;</td></tr>
+<tr><td>copy + standard LR and batch rule (48%)</td><td class="num">2.6224</td><td class="num">2.6873</td><td class="num">2.5726</td><td class="num">2.3798</td><td class="num">&mdash;</td><td class="num">&mdash;</td></tr>
+</table>
+</div>
+    <p class="where">Seed spread between the two copy runs at 24%: 0.0002 (clean), 0.0005 (new text), 0.0017 (FineWeb 2025). &ldquo;Pending&rdquo; rows are filled in as the screens finish.</p>
+    <p>Two operators beat copy at 24% by more than seed noise, on every set at once. <strong>Stacking</strong> (each new layer a full copy of the trained layer 4 below it) is ahead by about 0.011 on clean test, new text and FineWeb-Edu 2025 alike. <strong>Cloned heads</strong> (each new attention head starts as the strongest old head of its group) is ahead by about 0.004. Both gains are the same on new and familiar text, so they make the grown model better overall rather than less tied to its donor's data. Stacking the <em>middle</em> layers instead (MIDAS-style) did nothing. Goldfish loss and dropout trade loss for a smaller gap on new text: goldfish costs 0.037 of clean loss. Shrink-and-perturb looked slightly better at 24% at all three strengths, but the two we read at 48% had lost it. Everything else is within seed noise or worse. At 48% stacking keeps its whole lead (0.011 on clean test, 0.010 on new text, 0.012 on FineWeb-Edu 2025 against the shrink-and-perturb runs, which match copy there), while the cloned-heads lead shrinks to about 0.002. Both were then run to the end (Section 5.3). Dropout and goldfish loss were worse than copy at 48% and were dropped.</p>
+    <p>Filling the new width does put content into the new dimensions: at 24%, the embedding's new dimensions hold 0.56 of what a standard model of that width puts there, against 0.15 with copy. But the old layers still read the new dimensions at only about 0.25 of the standard share. Copy reaches the same level from the other side (its reads start at 0.8 and drain to 0.25), and so does a run in which only the new parts train for the first 150 steps. So the low use of the new width is where training settles, not a bad starting point.</p>
+
+    <h3 id="opsfull">5.3 Full runs</h3>
+    <div class="table-wrap">
+<table class="wide">
+<tr><th>12L run</th><th class="num">clean test</th><th class="num">new text</th><th class="num">familiar text</th><th class="num">FineWeb-Edu 2025</th><th class="num">HellaSwag soft<br><small>closer to 0 is better</small></th></tr>
+<tr><td>standard 12L (seed 1)</td><td class="num">2.4056</td><td class="num">2.4940</td><td class="num">2.3378</td><td class="num">2.1723</td><td class="num">-1.3033</td></tr>
+<tr><td>standard 12L (seed 2)</td><td class="num">2.4098</td><td class="num">2.4978</td><td class="num">2.3423</td><td class="num">2.1777</td><td class="num">-1.3039</td></tr>
+<tr><td>Matryoshka, original (seed 1)</td><td class="num">2.3832</td><td class="num">2.4815</td><td class="num">2.3078</td><td class="num">2.1578</td><td class="num">-1.3012</td></tr>
+<tr><td>Matryoshka, original (seed 2)</td><td class="num">2.3849</td><td class="num">2.4823</td><td class="num">2.3101</td><td class="num">2.1590</td><td class="num">-1.3013</td></tr>
+<tr><td>Matryoshka, original (init seed 2)</td><td class="num">2.3833</td><td class="num">2.4814</td><td class="num">2.3079</td><td class="num">2.1574</td><td class="num">-1.3014</td></tr>
+<tr><td>copy inputs</td><td class="num">2.3800</td><td class="num">2.4787</td><td class="num">2.3043</td><td class="num">2.1553</td><td class="num">-1.3006</td></tr>
+<tr><td>noise on new parts</td><td class="num">2.3831</td><td class="num">2.4812</td><td class="num">2.3078</td><td class="num">2.1576</td><td class="num">-1.3011</td></tr>
+<tr><td>LR &times;1.41</td><td class="num">2.3850</td><td class="num">2.4798</td><td class="num">2.3123</td><td class="num">2.1557</td><td class="num">-1.3007</td></tr>
+<tr><td>WSD, no re-warm</td><td class="num">2.4096</td><td class="num">2.5009</td><td class="num">2.3396</td><td class="num">2.1790</td><td class="num">-1.3044</td></tr>
+<tr><td>WSD + interleaved replay</td><td class="num">2.4089</td><td class="num">2.5001</td><td class="num">2.3388</td><td class="num">2.1782</td><td class="num">-1.3043</td></tr>
+<tr><td>WSD + interleave + copy + noise</td><td class="num">2.4042</td><td class="num">2.4958</td><td class="num">2.3339</td><td class="num">2.1733</td><td class="num">-1.3033</td></tr>
+<tr><td><strong>stack (new layer = copy of the layer 4 below)</strong></td><td class="num">2.3699</td><td class="num">2.4685</td><td class="num">2.2943</td><td class="num">2.1434</td><td class="num">-1.2995</td></tr>
+<tr><td>copy + cloned heads</td><td class="num">2.3785</td><td class="num">2.4771</td><td class="num">2.3028</td><td class="num">2.1535</td><td class="num">-1.3003</td></tr>
+</table>
+</div>
+    <p class="where">12L runs to the end: 16,652 steps for grown runs, 28,547 steps (batch 56) for standard runs.</p>
+    <p><strong>Stacking is the first operator that moves the fade.</strong> Run to the end, it beats copy by 0.010 on clean test, 0.010 on new text and 0.012 on FineWeb-Edu 2025, and HellaSwag improves with it (about 80% of what its clean-loss gain predicts). Measured as a share of one standard rung (12L &rarr; 14L), the grown 12L now gets 37% on clean test, 32% on new text and 33% on FineWeb-Edu 2025, against 26%, 19% and 19% with copy. So the gap between familiar and new text shrinks but does not close: at equal clean loss, new text is still 0.004 worse than on the standard line (copy: 0.006). Cloned heads ends within seed noise of copy. Replacing cosine with WSD (constant LR, then a 20% cooldown, with no re-warm after growth) costs 0.02&ndash;0.03 everywhere: with our fixed-norm optimizer the high-LR phase leaves too much loss for a short cooldown to recover. A second seed of stacking and of copy is running.</p>
+
+        <h2 id="more"><span class="num">6</span>Earlier experiments</h2>
 
     <p>These used our first recipe, with sign-rule bias balancing instead of Quantile Balancing.</p>
 
-    <h3 id="rstable">5.1 The gain does not depend on the token budget</h3>
+    <h3 id="rstable">6.1 The gain does not depend on the token budget</h3>
     <p>Here we measure the gain as a share of one standard rung, the <strong>transfer rate</strong> $R_k = G_k / (L^{\text{std}}_{k-1} - L^{\text{std}}_k)$. We grew 8L into 10L at 50, 100 and 200 tokens per parameter:</p>
     <div class="table-wrap">
 <table>
@@ -11554,7 +11663,7 @@ z
       <figcaption><strong>Figure 7.</strong> Transfer rate of the 8L &rarr; 10L step against the token budget (error bars: 2 standard errors). A fourfold change in budget moves it by less than 0.01. The main ladder gives 0.18&ndash;0.31 for its five steps (clean test loss).</figcaption>
     </figure>
 
-    <h3 id="density">5.2 Smaller steps between rungs</h3>
+    <h3 id="density">6.2 Smaller steps between rungs</h3>
     <p>At 50 tokens per parameter, from one shared 8L, we grew three chains to 12 layers: one layer per step (<strong>dense</strong>), two (<strong>medium</strong>, as in the main ladder) and four (<strong>sparse</strong>).</p>
     <figure class="fig">
       <svg id="fdensityloss" role="img" style="width:556px;max-width:100%" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 347.273164 196.916664" xmlns="http://www.w3.org/2000/svg" version="1.1">
@@ -12520,7 +12629,7 @@ z
       <figcaption><strong>Figure 9.</strong> Gain over standard at each rung. A single step's gain shrinks with its size, but along a chain it stays steady (about 0.06 dense, 0.04 medium). Grey: what one standard rung buys.</figcaption>
     </figure>
 
-    <h3 id="collapse">5.3 Loss collapses and load balancing</h3>
+    <h3 id="collapse">6.3 Loss collapses and load balancing</h3>
     <p>With sign-rule balancing, standard runs at 10 layers and deeper sometimes <strong>collapsed</strong>: the loss jumped by more than 1 nat, then came back. Grown runs never did. That raised a question: was the gain growth, or just avoiding collapses?</p>
     <figure class="fig">
       <svg id="fcollapse" role="img" style="width:543px;max-width:100%" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 339.640664 188.867727" xmlns="http://www.w3.org/2000/svg" version="1.1">
@@ -16462,12 +16571,12 @@ L 168.639414 93.482125
     <p class="where">Sign-rule balancing; collapses per run, or summed over the runs of a cell.</p>
     <p>Quantile Balancing removes the collapses: none of the 17 finished runs of the main ladders has one. The gains stayed almost the same (0.032 and 0.025 at 10 and 12 layers, vs 0.034 and 0.026 before), so the gain is growth, not collapse avoidance.</p>
 
-        <h2 id="limits"><span class="num">6</span>Limits and next steps</h2>
+        <h2 id="limits"><span class="num">7</span>Limits and next steps</h2>
     <ul>
       <li><strong>Contamination.</strong> The pre-registered test set was not decontaminated; the clean results are post hoc. Future ladders should fix a decontaminated held-out set in advance.</li>
       <li><strong>Few rungs.</strong> 6 standard and 5 Matryoshka rungs, so the floor $E$ is still not identified.</li>
       <li><strong>Seeds.</strong> Two per ladder at 8&ndash;12L; one from 14L on.</li>
-      <li><strong>New text.</strong> The Matryoshka gain fades on text unlike the training data (Section 4.5).</li>
+      <li><strong>New text.</strong> The Matryoshka gain fades on text unlike the training data (Section 4.5); none of the growth operators tested so far removes the fade (Section 5).</li>
       <li><strong>Downstream.</strong> At this scale only HellaSwag separates the ladders; its gain vanishes at 18 layers in our single pair of runs. A replicate of the 16 &rarr; 18 hop would settle it.</li>
     </ul>
 
